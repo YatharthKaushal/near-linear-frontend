@@ -20,6 +20,8 @@
  */
 
 import { makeAutoObservable, runInAction, toJS } from "mobx";
+import { PermissionDeniedError } from "@/lib/auth/permissions";
+import { showToast } from "@/lib/toast";
 import type {
   ModelName,
   MutationRequest,
@@ -53,6 +55,11 @@ export interface TransactionQueueDeps {
   /** POSTs /api/sync/mutation (done by the integration layer). */
   submit: (req: MutationRequest) => Promise<MutationResponse>;
   clientId: string;
+  /**
+   * Pre-flight permission check. Returns the user-facing reason an action is not allowed, or null.
+   * A denied action is neither applied optimistically nor sent - see `enqueue`.
+   */
+  authorize?: (kind: TransactionKind, modelName: ModelName) => string | null;
 }
 
 // ---------- internals ----------
@@ -158,6 +165,15 @@ export class TransactionQueue {
     modelId: UUID,
     payload?: Record<string, unknown>,
   ): void {
+    // 0) refuse up front what the server would reject anyway: show the real reason and abort the
+    //    caller (so it never goes on to show a "Created ..." toast or navigate to a row that
+    //    does not exist). The server stays the authority; this is only early, accurate feedback.
+    const denial = this.#deps.authorize?.(kind, modelName) ?? null;
+    if (denial !== null) {
+      showToast(denial);
+      throw new PermissionDeniedError(denial);
+    }
+
     // 1) optimistic apply — returns previous values of the changed fields
     const changeSnapshot = this.#deps.applyLocal(kind, modelName, modelId, payload);
 
@@ -232,6 +248,13 @@ export class TransactionQueue {
       }
       this.queue = this.queue.filter((t) => !batchIds.has(t.id));
     });
+
+    // The server said no (e.g. "Not authorized to create Project" for a role without
+    // project:manage). The optimistic change was just rolled back, so without this the user sees a
+    // success toast followed by a vanished/"not found" row and no explanation.
+    for (const message of new Set(Object.values(rejected))) {
+      showToast(`Couldn't save that change: ${message}`);
+    }
 
     // Acked and rejected alike leave the durable store.
     for (const t of batch) {

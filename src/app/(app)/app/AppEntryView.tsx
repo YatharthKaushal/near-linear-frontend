@@ -8,7 +8,7 @@
  *   membership pending   → waiting-for-approval screen (Phase 11, task 3)
  *   membership rejected  → rejected screen
  *   no workspace         → /onboarding/workspace  (genuine first run)
- *   otherwise            → /<active slug>/agent
+ *   otherwise            → /<session workspace slug>/agent  (falls back to the locally remembered one)
  *
  * Most of these answers depend on localStorage + IndexedDB, so none of them
  * can be decided on the server — hence a client view behind a static route.
@@ -23,12 +23,12 @@ import { ProductMark } from "../login/glyphs";
 import { useAuth } from "@/lib/auth/AuthContext";
 // Demo flow disabled per request (2026-09-26) — commented out, not deleted.
 // import { demoRequested, provisionDemoWorkspace } from "@/lib/data/demo";
-import { readActiveWorkspace } from "@/lib/workspace/active";
+import { readActiveWorkspace, rememberWorkspace } from "@/lib/workspace/active";
 import styles from "./appentry.module.css";
 
 export function AppEntryView() {
   const router = useRouter();
-  const { status, membershipStatus, logout } = useAuth();
+  const { status, membershipStatus, workspace, logout } = useAuth();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -56,7 +56,11 @@ export function AppEntryView() {
         router.replace("/login");
         return;
       }
-      const slug = readActiveWorkspace();
+      // The session's workspace (from GET /auth/me) is authoritative: the backend serves exactly
+      // that one, and it is known on a brand-new browser where localStorage is still empty. The
+      // locally remembered slug is only a fallback (e.g. /auth/me carried no workspace).
+      if (workspace !== null) rememberWorkspace({ slug: workspace.slug, name: workspace.name });
+      const slug = workspace?.slug ?? readActiveWorkspace();
       router.replace(slug === null ? "/onboarding/workspace" : `/${slug}/agent`);
     };
 
@@ -67,7 +71,7 @@ export function AppEntryView() {
     return () => {
       cancelled = true;
     };
-  }, [router, status, membershipStatus]);
+  }, [router, status, membershipStatus, workspace]);
 
   if (status === "authenticated" && membershipStatus === "pending") {
     return <MembershipNotice mode="pending" onLogout={() => void logout()} />;

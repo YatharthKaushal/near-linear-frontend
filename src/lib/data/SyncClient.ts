@@ -20,6 +20,8 @@
  */
 
 import { makeObservable, observable, runInAction, toJS } from "mobx";
+import { getPermissionsSnapshot } from "@/lib/auth/AuthContext";
+import { permissionDenial } from "@/lib/auth/permissions";
 import { SyncStore } from "@/lib/data/store";
 import { Persistence } from "@/lib/data/persistence";
 import { TransactionQueue } from "@/lib/data/transactions";
@@ -166,6 +168,8 @@ export class SyncClient {
         },
       },
       clientId: this.#clientId,
+      authorize: (kind, modelName) =>
+        permissionDenial(modelName, kind, getPermissionsSnapshot()),
     });
     makeObservable(this, {
       status: observable,

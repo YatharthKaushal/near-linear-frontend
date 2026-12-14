@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DataProvider } from "@/lib/data/DataProvider";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { isOnboarded, markOnboarded, markStepReached } from "@/lib/auth/session";
 import { readActiveWorkspace, useActiveWorkspace } from "@/lib/workspace/active";
 import type { ProvisionedWorkspace } from "@/lib/workspace/workspaces";
@@ -25,6 +26,8 @@ import styles from "./onboarding.module.css";
 
 export function OnboardingView({ step }: { step: OnboardingStep }) {
   const router = useRouter();
+  const { workspace: sessionWorkspace } = useAuth();
+  const hasSessionWorkspace = sessionWorkspace !== null;
   const activeSlug = useActiveWorkspace();
   /** localStorage is only readable after hydration — see useActiveWorkspace. */
   const [mounted, setMounted] = useState(false);
@@ -61,13 +64,15 @@ export function OnboardingView({ step }: { step: OnboardingStep }) {
    */
   const onWorkspaceCreated = useCallback(
     (workspace: ProvisionedWorkspace) => {
-      if (isOnboarded()) {
+      // Already onboarded = this browser says so OR the account already belongs to a workspace
+      // (the browser flag is empty on any new device/profile).
+      if (isOnboarded() || hasSessionWorkspace) {
         router.replace(workspace.homeHref);
         return;
       }
       goNext();
     },
-    [goNext, router],
+    [goNext, hasSessionWorkspace, router],
   );
 
   return (

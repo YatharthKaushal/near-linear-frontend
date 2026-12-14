@@ -10,6 +10,8 @@
  * `useAuth()` (components) or `getAuthSnapshot()` (the rare non-component caller).
  */
 
+import "@/lib/polyfills"; // crypto.randomUUID fallback for plain-http deployments
+import { adoptSignedInUser, clearUserLocalState } from "@/lib/auth/localState";
 import {
   createContext,
   useCallback,
@@ -95,6 +97,13 @@ let snapshot: { userId: string; email: string } | null = null;
 
 export function getAuthSnapshot(): { userId: string; email: string } | null {
   return snapshot;
+}
+
+// Effective permission keys of the signed-in user (null = unknown: signed out / not loaded yet).
+let permissionsSnapshot: string[] | null = null;
+
+export function getPermissionsSnapshot(): readonly string[] | null {
+  return permissionsSnapshot;
 }
 
 // ---------------------------------------------------------------------------
@@ -211,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       setMembershipStatus(nextMembershipStatus);
       setStatus("authenticated");
       snapshot = { userId: nextUser.id, email: nextUser.email };
+      permissionsSnapshot = nextPermissions;
       setCurrentUserId(nextUser.id);
       scheduleRenew();
     },
@@ -223,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     setPermissions([]);
     setMembershipStatus(null);
     setStatus("unauthenticated");
+    permissionsSnapshot = null;
     clearRenewTimer();
     // Deliberately NOT clearing `snapshot`/CURRENT_USER_ID here — see
     // src/lib/issues/viewPrefs.ts: anything still reading it after sign-out is
@@ -239,6 +250,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       applySignedOut();
       return;
     }
+    // A different account than the one that last used this browser must not inherit its cache
+    // (awaited so the wipe finishes before any data provider opens the workspace database).
+    await adoptSignedInUser(body.data.user.id);
+    if (authGeneration.current !== myGeneration) return; // superseded while wiping
     applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
   }, [applySignedIn, applySignedOut]);
 
@@ -258,7 +273,11 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       const body = await parseJsonBody(res);
       await throwIfError(res, body);
       if (authGeneration.current !== myGeneration) return;
-      applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
+      // A different account than the one that last used this browser must not inherit its cache
+    // (awaited so the wipe finishes before any data provider opens the workspace database).
+    await adoptSignedInUser(body.data.user.id);
+    if (authGeneration.current !== myGeneration) return; // superseded while wiping
+    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
     },
     [applySignedIn],
   );
@@ -273,7 +292,11 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       const body = await parseJsonBody(res);
       await throwIfError(res, body);
       if (authGeneration.current !== myGeneration) return;
-      applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
+      // A different account than the one that last used this browser must not inherit its cache
+    // (awaited so the wipe finishes before any data provider opens the workspace database).
+    await adoptSignedInUser(body.data.user.id);
+    if (authGeneration.current !== myGeneration) return; // superseded while wiping
+    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
     },
     [applySignedIn],
   );
@@ -288,7 +311,11 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       const body = await parseJsonBody(res);
       await throwIfError(res, body);
       if (authGeneration.current !== myGeneration) return;
-      applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
+      // A different account than the one that last used this browser must not inherit its cache
+    // (awaited so the wipe finishes before any data provider opens the workspace database).
+    await adoptSignedInUser(body.data.user.id);
+    if (authGeneration.current !== myGeneration) return; // superseded while wiping
+    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
     },
     [applySignedIn],
   );
@@ -298,7 +325,14 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     try {
       await rawFetch("/auth/logout", { method: "POST" });
     } finally {
-      if (authGeneration.current === myGeneration) applySignedOut();
+      if (authGeneration.current === myGeneration) {
+        applySignedOut();
+        // Drop this user's cached data and in-memory stores (chats, workspace cache, ...) so the
+        // next person to sign in on this browser starts clean. A full navigation (not router.push)
+        // is what resets the module-level singletons and releases the IndexedDB connections.
+        await clearUserLocalState();
+        if (typeof window !== "undefined") window.location.assign("/login");
+      }
     }
   }, [applySignedOut]);
 
