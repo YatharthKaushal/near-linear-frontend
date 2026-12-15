@@ -19,9 +19,16 @@ import type { NextConfig } from "next";
 const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://localhost:4000";
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/mcp-connect", headers: [
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+    ] }];
+  },
   async rewrites() {
     return {
       beforeFiles: [
+        ...["/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/api/mcp", "/api/mcp"].map(source => ({ source, destination: BACKEND_ORIGIN + source })),
         { source: "/auth/:path*", destination: `${BACKEND_ORIGIN}/auth/:path*` },
         { source: "/api/sync/:path*", destination: `${BACKEND_ORIGIN}/api/sync/:path*` },
         // Phase 11's admin module — no colliding filesystem route (the Settings screens live

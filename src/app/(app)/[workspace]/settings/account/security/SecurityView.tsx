@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { McpAccess } from "./McpAccess";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import {
@@ -217,28 +218,7 @@ export function SecurityView() {
           </SettingsCard>
         </SettingsSection>
 
-        <SettingsSection id="api" title="API and applications">
-          <SettingsCard>
-            <SettingsRow
-              label="Personal API keys"
-              description="Not available in this build."
-              control={
-                <Button variant="secondary" size={32} disabled>
-                  New API key
-                </Button>
-              }
-            />
-            <SettingsRow
-              label="Authorized applications"
-              description="No OAuth applications are supported in this build."
-              control={
-                <Button variant="secondary" size={32} disabled>
-                  Manage
-                </Button>
-              }
-            />
-          </SettingsCard>
-        </SettingsSection>
+        {user && <McpAccess key={user.id} />}
       </SettingsSections>
     </>
   );

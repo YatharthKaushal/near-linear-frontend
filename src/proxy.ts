@@ -10,7 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // `/invites/:token/accept` (docs/IMPLEMENTATION_PLAN.md Phase 11, task 2) is public for the same
 // reason `/login` is — the invitee isn't a member yet, so this coarse cookie check must not send
 // them to /login before the page ever renders.
-const PUBLIC_PATHS = ["/login", "/invites"];
+const PUBLIC_PATHS = ["/login", "/invites", "/mcp-connect", "/.well-known"];
 
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;

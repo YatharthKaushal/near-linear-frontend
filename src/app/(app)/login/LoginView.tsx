@@ -199,7 +199,8 @@ export function LoginView() {
         } else {
           await signup(email.trim(), password, name.trim() || undefined);
         }
-        router.push("/app");
+        const request = new URLSearchParams(window.location.search).get("mcp");
+        router.push(request && /^pms_request_[a-f0-9]{64}$/.test(request) ? "/mcp-connect?request=" + request : "/app");
       } catch (err) {
         setError(
           err instanceof AuthApiError
