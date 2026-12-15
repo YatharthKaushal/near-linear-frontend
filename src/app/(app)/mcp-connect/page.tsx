@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, useAuth } from "@/lib/auth/AuthContext";
+import { ProductMark } from "../login/glyphs";
+import s from "../[workspace]/settings/mcp/mcp.module.css";
 import { Button } from "@/components/ui/Button";
 
 export default function ConnectMcp() {
@@ -48,16 +50,24 @@ export default function ConnectMcp() {
   }
 
   return (
-    <main style={{ maxWidth: 480, margin: "15vh auto", padding: 28, lineHeight: 1.6 }}>
-      <h1 style={{ fontSize: 24, marginBottom: 16 }}>Connect to Ninehawk PMS</h1>
-      {error ? <p role="alert">{error}</p> : !host || !user ? <p>Checking your connection…</p> : <>
-        <p>Allow <strong>{host}</strong> to use MCP as <strong>{user.email}</strong>?</p>
-        <p style={{ margin: "16px 0 24px" }}>This app can read and change data with your permissions across all active workspaces, starting in {workspace?.name}. You can disconnect it in Security &amp; access.</p>
-        <div style={{ display: "flex", gap: 12 }}>
-          <Button size={32} variant="secondary" disabled={busy} onClick={() => void decide(false)}>Cancel</Button>
-          <Button size={32} variant="primary" disabled={busy} onClick={() => void decide(true)}>Authorize</Button>
-        </div>
-      </>}
+    <main className={s.consent}>
+      <article className={s.form}>
+        <ProductMark size={32} />
+        <h1>Connect to Ninehawk PMS</h1>
+        {error ? <>
+          <p role="alert">{error}</p>
+          <div className={s.end}><Button variant="secondary" onClick={() => window.location.replace("/app")}>Return to PMS</Button></div>
+        </> : !host || !user ? <p role="status">Checking your connection…</p> : <>
+          <p>Connect <strong>{host}</strong> as <strong>{user.email}</strong>?</p>
+          <p>This agent can read workspace data and make changes you’re allowed to make, including creating issues and posting comments.</p>
+          <p>Access covers <strong>all your active workspaces</strong>, starting in <strong>{workspace?.name}</strong>. Changes to your permissions apply automatically.</p>
+          <p>Only approve a connection you started. Disconnect it anytime in Settings → MCP.</p>
+          <div className={s.end}>
+            <Button size={32} variant="secondary" disabled={busy} onClick={() => void decide(false)}>Cancel</Button>
+            <Button size={32} variant="primary" disabled={busy} onClick={() => void decide(true)}>Authorize</Button>
+          </div>
+        </>}
+      </article>
     </main>
   );
 }

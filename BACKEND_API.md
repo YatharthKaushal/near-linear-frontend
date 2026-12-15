@@ -181,8 +181,8 @@ a rebuild. None of them reaches the browser.
 | Variable | Read by | Meaning |
 |---|---|---|
 | `ALLOW_SYNC_MOCK` | every route under `src/app/api/` | `1` lets the dev mocks answer in `NODE_ENV=production` (§1.1). Off by default; the routes 404 instead. |
-| `MCP_TOKEN` | `src/app/api/mcp/route.ts` | Shared secret for the MCP server. When set, every request needs `Authorization: Bearer <token>`. **Set it on any deployment** (§11.3). |
-| `MCP_ACTOR` | `src/server/mcp/tools.ts` | Workspace member that MCP and webhook writes are attributed to (name, email or id). Defaults to the first member. |
+| `MCP_SERVICE_SHA256` | Backend only | Optional digest for the global service identity. Personal keys and browser grants work independently. |
+| `MCP_ACTOR` | `src/server/mcp/tools.ts` | Local webhook simulator only. Does not control remote MCP. |
 | `INTEGRATIONS_SIGNING_SECRET` | `src/app/api/integrations/inbound/route.ts` | HMAC secret for the inbound webhook. When set, `X-Signature` is verified (§7.3). **Set it on any deployment.** |
 | `INTEGRATIONS_RULES` | `src/server/integrations/rules.ts` | JSON array of the server's channel→team routing rules (§7.3a). Unset = one default rule: any channel → the first team, on `/task`. |
 
@@ -1805,104 +1805,27 @@ persistence.
 
 ## 11. MCP server
 
-Source: `src/app/api/mcp/route.ts` (transport) and `src/server/mcp/tools.ts` (tools), with the
-tool catalogue's names/titles/descriptions in `src/lib/mcp/catalogue.ts` — a pure-data module the
-settings page imports too, so the page and the model are told the same thing.
+### 11.1 Access
 
-### 11.1 What it is, and what it can actually see
-
-`POST /api/mcp` is a real [Model Context Protocol](https://modelcontextprotocol.io) server over the
-**Streamable HTTP** transport. It is built on the official TypeScript SDK
-(`@modelcontextprotocol/sdk`), using that SDK's Web-Standards transport
-(`WebStandardStreamableHTTPServerTransport`), which takes a `Request` and returns a `Response` —
-exactly the signature a Next App Router route handler has. It runs **stateless**: one `McpServer` +
-transport per request, no session ids, so it behaves the same on a long-lived node and on
-serverless.
-
-> **Read this before you demo it.** This app is local-first. A normal user's workspace lives in
-> **that browser's IndexedDB** (`LocalTransport`, the default), and **no server route can reach
-> it** — not this one, not any other. The MCP server therefore reads and writes `ServerSyncStore`
-> (`src/server/syncStore.ts`): the in-memory server-side store that is this repo's reference
-> implementation of the contract in §3–§5.
->
-> | You are running… | What MCP operates on |
-> |---|---|
-> | `NEXT_PUBLIC_SYNC_TRANSPORT=http` (dev mock) | **The same store the app reads.** End to end real: `create_issue` writes through `applyMutation`, which allocates a syncId and broadcasts the row down `GET /api/sync/events`, so open tabs show the new issue within milliseconds. |
-> | the default local transport | The **server's** copy of the workspace, not your tab. MCP works; it just is not looking at your browser. |
-> | a real backend (`NEXT_PUBLIC_API_BASE_URL`) | Re-point this layer at your database and every tool is correct as written — the tools only ever speak the mutation contract of §3.2. |
-
-The chat webhook (§7) creates its issues by calling the same tool layer, so "how an issue gets
-made" has exactly one implementation.
+Next.js proxies MCP and discovery to the backend. Personal credentials follow the owner's current permissions in every active workspace. Use `list_workspaces` to discover accessible slugs and pass `workspace` on calls to select one. Personal connections default to their originating workspace.
 
 ### 11.2 Endpoint and transport
 
-| | |
-|---|---|
-| Endpoint | `POST {origin}/api/mcp` |
-| Content type | request `application/json`, response `application/json` |
-| Protocol | JSON-RPC 2.0, MCP protocol version `2025-06-18` (negotiated in `initialize`) |
-| `GET /api/mcp` | `405` + `Allow: POST` — this server offers no standalone server→client SSE stream (the app already has `GET /api/sync/events` for live deltas) |
-| `DELETE /api/mcp` | `405` — stateless, so there is no session to end |
-| Runtime | `nodejs`, `dynamic = "force-dynamic"` |
+Send JSON-RPC via Streamable HTTP POST to `/api/mcp` with a bearer credential. The server is stateless. GET event streams are unavailable.
 
-The SDK's transport normally insists on `Accept: application/json, text/event-stream`. The route
-rewrites that header before handing the request over, so a plain `curl -H 'Content-Type:
-application/json'` works.
+### 11.3 Authentication
 
-**Methods implemented:** `initialize`, `ping`, `tools/list`, `tools/call` (plus the SDK's
-`notifications/*` handling). Anything else answers `-32601`.
+Use Settings → MCP to approve browser sign-in or manage personal keys. PMS issues its own OAuth grants using PKCE. A key is shown once. Rotation invalidates the previous key immediately and preserves its expiration. Revoking a connection also invalidates refresh access. The old shared token is retired.
 
-### 11.3 Auth and the production gate
+The session endpoints under `/auth/mcp` include GET `/capabilities` and `/grants`, POST `/keys` with a name and optional days (30, 90, 365), PATCH `/keys/:id` to rename, POST `/keys/:id/rotate`, and DELETE `/grants/:id` to revoke. Send the app origin on mutations.
 
-Two independent gates:
+### 11.4 Connecting a client
 
-1. **The same dev-mock gate as `src/app/api/sync/*`** (§1.1): in `NODE_ENV=production` the route
-   answers `404` unless `ALLOW_SYNC_MOCK=1` is set deliberately.
-2. **`MCP_TOKEN`** — when set, every request must carry `Authorization: Bearer <MCP_TOKEN>`.
-   Comparison is length-checked then constant-time. A missing or wrong token answers `401` with
-   `WWW-Authenticate: Bearer realm="mcp"` and a JSON-RPC error body.
-
-> **A real deployment MUST set `MCP_TOKEN`.** Unset, the endpoint is open, and these tools create
-> and modify workspace data. Unset is for localhost only.
-
-`MCP_ACTOR` (optional) names the workspace member writes are attributed to — by name, email or id.
-Unset, the workspace's first member is used. This exists because `MutationRequest` carries no
-authenticated actor (§6.6); a real deployment authenticates the MCP client and uses *its* identity
-instead.
-
-```bash
-# .env.local
-MCP_TOKEN=a-long-random-string
-MCP_ACTOR=yatharth.kaushal@synquic.in   # optional
-```
-
-### 11.4 Connecting Claude Desktop or Cursor
-
-Both take the same block. Settings → Integrations → **MCP server** renders it pre-filled with this
-deployment's origin and a copy button.
-
-```json
-{
-  "mcpServers": {
-    "synquic": {
-      "url": "https://your-host/api/mcp",
-      "headers": { "Authorization": "Bearer <MCP_TOKEN>" }
-    }
-  }
-}
-```
-
-- **Claude Desktop** — Settings → Developer → Edit Config (`claude_desktop_config.json`), paste,
-  restart the app.
-- **Cursor** — Settings → MCP → Add new MCP server, or edit `~/.cursor/mcp.json`
-  (`.cursor/mcp.json` for a single project), paste, reload.
-- Drop the `headers` block entirely when `MCP_TOKEN` is unset.
-- A client that only speaks stdio needs a bridge: `npx mcp-remote https://your-host/api/mcp
-  --header "Authorization: Bearer <MCP_TOKEN>"`.
+Choose your coding agent on the MCP page for a setup prompt, commands or configuration. Use automatic registration for browser login. Store any bearer key privately. Do not paste keys into chat or commit them to the repository.
 
 ### 11.5 Tool catalogue
 
-Nine tools. Every input is validated with zod, and names resolve leniently: a **team** by key,
+Eleven tools. Every input is validated with zod, and names resolve leniently: a **team** by key,
 name, id or prefix; a **workflow state** by name, category or id; a **member** by name, email,
 display name, initials or substring; a **project** by name, slug or id; a **priority** by number
 `0–4` or word (`urgent|critical|p0`→1, `high|p1`→2, `medium|normal|p2`→3, `low|p3`→4,
@@ -1913,6 +1836,8 @@ Results are human-readable text (`content: [{ type: "text", text }]`), not JSON 
 
 | Tool | Writes | Input (`*` = required) |
 |---|---|---|
+| `list_workspaces` | | *(no arguments)* |
+| `create_team` | ✔ | `name`*, `key`, `description` |
 | `list_teams` | | *(no arguments)* |
 | `list_projects` | | `team`, `status` (`backlog\|planned\|started\|completed\|canceled`), `limit` |
 | `list_issues` | | `team`, `state` (state name **or** category), `assignee`, `project`, `limit` |
@@ -1920,39 +1845,23 @@ Results are human-readable text (`content: [{ type: "text", text }]`), not JSON 
 | `search_issues` | | `query`*, `team`, `limit` |
 | `create_issue` | ✔ | `team`*, `title`*, `description`, `priority`, `assignee`, `project`, `labels[]`, `state` |
 | `update_issue` | ✔ | `identifier`*, `state`, `priority`, `assignee`, `title`, `description`, `project` |
-| `add_comment` | ✔ | `identifier`*, `body`*, `author` |
+| `add_comment` | ✔ | `identifier`*, `body`* |
 | `create_project` | ✔ | `name`*, `teams[]`, `summary`, `description`, `lead`, `priority`, `status`, `targetDate` |
 
 `limit` is an integer 1–200, default 50.
 
-**Write semantics** — all four writing tools go through `ServerSyncStore.applyMutation`, i.e. real
-`TransactionData` batches in the §3.2 shape, which is what makes them fan out over the delta
-stream:
-
-- `create_issue` allocates `number = max(highest existing number + 1, team.issueCounter)`, bumps
-  `Team.issueCounter` in the same batch, sets `identifier = "{TEAM_KEY}-{number}"`, lands the issue
-  at the **top of its state** (`first.sortOrder - 1`, or `1000` when the state is empty), defaults
-  the state to the team's first `backlog`-category state, and writes an `Activity{type:"created"}`
-  row alongside.
-- `update_issue` only touches fields you pass, skips no-ops, writes the matching `Activity` rows
-  (`stateChanged` / `priorityChanged` / `assigneeChanged` / `projectChanged`) and bumps
-  `updatedAt`. `assignee: "none"` unassigns and `project: "none"` detaches — sent as wire `null`,
-  which is how a field is cleared (§5.4).
-- `add_comment` writes `Comment` + `Activity{type:"commented"}` and bumps the issue's `updatedAt`
-  — the same three writes the in-app composer makes.
-- `create_project` mints the `name-slug-<12hex>` slug the app's routes expect, so the returned slug
-  resolves at `/{workspace}/project/{slug}/overview`.
+All writes use the backend sync engine and the authenticated actor. Comment authors cannot be overridden.
 
 ### 11.6 Worked example
 
 ```bash
-BASE=http://localhost:3001/api/mcp     # add -H "Authorization: Bearer $MCP_TOKEN" when set
+BASE=https://pms.ninehawk.in/api/mcp     # Set NINEHAWK_API_KEY privately first.
 ```
 
 **initialize**
 
 ```console
-$ curl -s -X POST $BASE -H 'Content-Type: application/json' -d '{
+$ curl -s -X POST $BASE -H "Authorization: Bearer $NINEHAWK_API_KEY" -H 'Content-Type: application/json' -d '{
     "jsonrpc":"2.0","id":1,"method":"initialize",
     "params":{"protocolVersion":"2025-06-18","capabilities":{},
               "clientInfo":{"name":"curl","version":"1.0"}}}'
@@ -1967,7 +1876,7 @@ $ curl -s -X POST $BASE -H 'Content-Type: application/json' -d '{
 **tools/call → create_issue**
 
 ```console
-$ curl -s -X POST $BASE -H 'Content-Type: application/json' -d '{
+$ curl -s -X POST $BASE -H "Authorization: Bearer $NINEHAWK_API_KEY" -H 'Content-Type: application/json' -d '{
     "jsonrpc":"2.0","id":11,"method":"tools/call",
     "params":{"name":"create_issue","arguments":{
       "team":"TRENDZO","title":"MCP smoke test issue",
@@ -2001,7 +1910,7 @@ Two layers, deliberately distinct:
 | Unknown tool, or arguments that fail the tool's schema | `200` + a tool **result** with `isError: true` and the validation detail (`-32602` text) — a failed tool call is a result the model can read and retry, not a transport error |
 | A name the tool cannot resolve ("no team matches …") | `200` + `isError: true` with the message and the valid options |
 | Anything thrown inside the transport | `500` + `-32603 Internal error: <detail>` |
-| `MCP_TOKEN` set and the header missing/wrong | `401` + `-32001` |
+| Bearer credential missing, invalid, revoked or expired | `401` + `-32001` |
 
 ---
 
@@ -2027,7 +1936,7 @@ Two layers, deliberately distinct:
 | `src/lib/integrations/shared.ts` | The rule shape, trigger vocabulary and `extractTask` — imported by BOTH the browser store and the receiver. |
 | `src/server/integrations/rules.ts` | The server's rules source (`INTEGRATIONS_RULES`) and rule matching. |
 | `src/lib/integrations/store.ts` | The in-browser pipeline (`ingest`) the settings-page simulator drives. |
-| `src/app/api/mcp/route.ts` | MCP server over Streamable HTTP; gate, bearer auth, JSON-RPC envelope checks (§11). |
+| `backend/src/modules/mcp/controller.ts` | MCP server over Streamable HTTP; gate, bearer auth, JSON-RPC envelope checks (§11). |
 | `src/server/mcp/tools.ts` | The MCP tool implementations + `createIssueFromChat`, shared with the webhook. |
 | `src/lib/mcp/catalogue.ts` | Tool names/titles/descriptions as data — read by the server AND the settings page. |
 | `src/lib/auth/session.ts` | Session seam + the six documented auth endpoints. |

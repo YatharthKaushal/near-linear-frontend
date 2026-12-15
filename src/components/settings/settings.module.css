@@ -76,6 +76,7 @@
   justify-content: center; /* CAPTURED: 640px column centred in the card */
 }
 
+.content[data-mcp="true"] { max-width: 900px; }
 .content {
   width: 100%;
   max-width: 640px;

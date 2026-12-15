@@ -163,6 +163,10 @@ function LegalDialog({ page, onClose }: { page: "privacy" | "terms" | null; onCl
 export function LoginView() {
   const router = useRouter();
   const { login, signup } = useAuth();
+  const [connecting, setConnecting] = useState(false);
+  useEffect(() => {
+    setConnecting(/^pms_request_[a-f0-9]{64}$/.test(new URLSearchParams(window.location.search).get("mcp") ?? ""));
+  }, []);
   const [stage, setStage] = useState<Stage>("methods");
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
@@ -200,7 +204,7 @@ export function LoginView() {
           await signup(email.trim(), password, name.trim() || undefined);
         }
         const request = new URLSearchParams(window.location.search).get("mcp");
-        router.push(request && /^pms_request_[a-f0-9]{64}$/.test(request) ? "/mcp-connect?request=" + request : "/app");
+        router.replace(request && /^pms_request_[a-f0-9]{64}$/.test(request) ? "/mcp-connect?request=" + request : "/app");
       } catch (err) {
         setError(
           err instanceof AuthApiError
@@ -229,7 +233,7 @@ export function LoginView() {
 
         {stage === "methods" ? (
           <>
-            <h1 className={styles.title}>Log in to your workspace</h1>
+            <h1 className={styles.title}>{connecting ? "Sign in to connect a coding agent" : "Log in to your workspace"}</h1>
             <div className={styles.methods}>
               <MethodButton
                 glyph={<MailGlyph />}

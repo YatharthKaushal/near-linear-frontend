@@ -240,6 +240,11 @@ export const Sidebar = observer(function Sidebar({
               />
             )}
 
+            {!hidden.has("mcp") && (
+              <SidebarLink href={`${ws}/settings/mcp`} icon="Link" label="MCP"
+                active={isActive(`${ws}/settings/mcp`)} />
+            )}
+
             {/* Workspace section */}
             <div className={styles.section}>
               <div className={styles.sectionRow}>

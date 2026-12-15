@@ -31,6 +31,7 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
       { path: "account/profile", label: "Profile", glyph: "profile" },
       { path: "account/notifications", label: "Notifications", glyph: "notifications" },
       { path: "account/code-and-reviews", label: "Code & reviews", glyph: "code" },
+      { path: "mcp", label: "MCP", glyph: "integration" },
       { path: "account/security", label: "Security & access", glyph: "security" },
       { path: "account/connections", label: "Connected accounts", glyph: "connections" },
       { path: "account/agents", label: "Agent personalization", glyph: "agentPersonal" },

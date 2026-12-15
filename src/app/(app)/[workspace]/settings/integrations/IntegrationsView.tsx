@@ -31,11 +31,7 @@ import {
 import type { SyncStore } from "@/lib/data/store";
 import type { TeamData } from "@/lib/data/types";
 import { copyToClipboard, showToast } from "@/lib/toast";
-import {
-  MCP_ENDPOINT_PATH,
-  MCP_SERVER_NAME,
-  TOOL_DOCS,
-} from "@/lib/mcp/catalogue";
+import { McpLink } from "../mcp/McpLink";
 import settings from "@/components/settings/settings.module.css";
 import s from "./integrations.module.css";
 
@@ -731,105 +727,6 @@ function ReferenceBlock({
   );
 }
 
-/**
- * Settings -> Integrations -> MCP server.
- *
- * The endpoint is real: `src/app/api/mcp/route.ts` speaks MCP over Streamable
- * HTTP using the official SDK. What it operates on is stated plainly below
- * rather than glossed - it serves the SERVER-side store, which is what the
- * app itself reads only when it runs with the http transport.
- */
-function McpSection() {
-  const origin = useOrigin();
-  const endpoint = origin === "" ? "" : `${origin}${MCP_ENDPOINT_PATH}`;
-  const clientConfig =
-    endpoint === ""
-      ? ""
-      : JSON.stringify(
-          {
-            mcpServers: {
-              [MCP_SERVER_NAME]: {
-                url: endpoint,
-                headers: { Authorization: "Bearer <MCP_TOKEN>" },
-              },
-            },
-          },
-          null,
-          2,
-        );
-
-  return (
-    <SettingsSection
-      id="mcp"
-      title="MCP server"
-      description="Let an AI client read and change this workspace over the Model Context Protocol."
-    >
-      <SettingsCard>
-        <ReferenceBlock
-          label="Endpoint (Streamable HTTP)"
-          value={endpoint}
-          copyMessage="Copied the MCP endpoint"
-          note="POST JSON-RPC 2.0 here. Responses come back as application/json; there is no GET event stream."
-        />
-        <ReferenceBlock
-          label="Client configuration — Claude Desktop / Cursor"
-          value={clientConfig}
-          copyMessage="Copied the MCP client configuration"
-          note={
-            <>
-              Paste into <span className={s.codeInline}>claude_desktop_config.json</span> or
-              Cursor&rsquo;s <span className={s.codeInline}>mcp.json</span>. Drop the{" "}
-              <span className={s.codeInline}>headers</span> block when{" "}
-              <span className={s.codeInline}>MCP_TOKEN</span> is unset; otherwise replace{" "}
-              <span className={s.codeInline}>&lt;MCP_TOKEN&gt;</span> with its value.
-            </>
-          }
-        />
-        <SettingsRow
-          label="Authentication"
-          description={
-            <>
-              Set <span className={s.codeInline}>MCP_TOKEN</span> and every request must carry{" "}
-              <span className={s.codeInline}>Authorization: Bearer &lt;token&gt;</span>. Unset, the
-              endpoint is open — fine on localhost, never on a deployment: these tools create and
-              change work.
-            </>
-          }
-        />
-        <SettingsRow
-          label="What it reads and writes"
-          description={
-            <>
-              The server-side store (<span className={s.codeInline}>src/server/syncStore.ts</span>),
-              not this browser tab. This app is local-first: your workspace lives in this
-              browser&rsquo;s IndexedDB, which no server route can reach. Run with{" "}
-              <span className={s.codeInline}>NEXT_PUBLIC_SYNC_TRANSPORT=http</span> — or point the
-              app at a real backend — and MCP writes land in the same store the app reads, arriving
-              live over the existing delta stream.
-            </>
-          }
-        />
-      </SettingsCard>
-
-      <SettingsCard>
-        <SettingsCustomRow>
-          <div className={s.toolList}>
-            {TOOL_DOCS.map((tool) => (
-              <span key={tool.name} className={s.toolRow}>
-                <span className={s.toolName}>
-                  {tool.name}
-                  {tool.writes ? <span className={s.writeChip}>writes</span> : null}
-                </span>
-                <span className={s.toolDescription}>{tool.description}</span>
-              </span>
-            ))}
-          </div>
-        </SettingsCustomRow>
-      </SettingsCard>
-    </SettingsSection>
-  );
-}
-
 const WEBHOOK_BODY = JSON.stringify(
   {
     provider: "slack",
@@ -973,7 +870,7 @@ export const IntegrationsView = observer(function IntegrationsView() {
           </SettingsSection>
         ))}
 
-        <McpSection />
+        <McpLink />
 
         <WebhookSection />
 

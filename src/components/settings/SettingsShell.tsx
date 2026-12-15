@@ -118,7 +118,7 @@ export function SettingsShell({
                 ) : null}
               </div>
               <div className={styles.contentMargins}>
-                <div className={styles.content}>{children}</div>
+                <div className={styles.content} data-mcp={pathname.endsWith("/settings/mcp")}>{children}</div>
               </div>
             </div>
           </main>

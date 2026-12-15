@@ -18,6 +18,7 @@ export const SIDEBAR_ITEMS = [
   { key: "inbox", label: "Inbox" },
   { key: "my-issues", label: "My issues" },
   { key: "reviews", label: "Reviews" },
+  { key: "mcp", label: "MCP" },
   { key: "agent", label: "Agent" },
   { key: "projects", label: "Projects" },
   { key: "views", label: "Views" },

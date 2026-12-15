@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { McpAccess } from "./McpAccess";
+import { McpLink } from "../../mcp/McpLink";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import {
@@ -218,7 +218,7 @@ export function SecurityView() {
           </SettingsCard>
         </SettingsSection>
 
-        {user && <McpAccess key={user.id} />}
+        <McpLink />
       </SettingsSections>
     </>
   );
