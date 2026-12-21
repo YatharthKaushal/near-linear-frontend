@@ -67,6 +67,7 @@ export const ProjectPhases = observer(function ProjectPhases({
             <div className={styles.grow}>
               <input
                 className={styles.name}
+                key={phase.name}
                 defaultValue={phase.name}
                 aria-label="Phase name"
                 disabled={!canManage}
@@ -105,6 +106,7 @@ export const ProjectPhases = observer(function ProjectPhases({
               className={styles.date}
               aria-label="Start date"
               disabled={!canManage}
+              key={`s-${phase.startDate ?? ""}`}
               defaultValue={phase.startDate?.slice(0, 10) ?? ""}
               onBlur={(e) => {
                 const v = e.currentTarget.value;
@@ -117,6 +119,7 @@ export const ProjectPhases = observer(function ProjectPhases({
               className={styles.date}
               aria-label="End date"
               disabled={!canManage}
+              key={`e-${phase.endDate ?? ""}`}
               defaultValue={phase.endDate?.slice(0, 10) ?? ""}
               onBlur={(e) => {
                 const v = e.currentTarget.value;

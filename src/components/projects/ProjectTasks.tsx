@@ -124,6 +124,7 @@ const TaskGroup = observer(function TaskGroup({
             <div className={styles.grow}>
               <input
                 className={clsx(styles.name, finished && styles.done)}
+                key={task.title}
                 defaultValue={task.title}
                 aria-label="Task title"
                 disabled={!editable}
@@ -141,6 +142,7 @@ const TaskGroup = observer(function TaskGroup({
               className={clsx(styles.date, isOverdue(task) && styles.overdue)}
               aria-label="Due date"
               disabled={!editable}
+              key={`d-${task.dueDate ?? ""}`}
               defaultValue={task.dueDate?.slice(0, 10) ?? ""}
               onBlur={(e) => {
                 const v = e.currentTarget.value;

@@ -97,6 +97,7 @@ export const StagesView = observer(function StagesView() {
                   <span className={styles.rowText}>
                     <input
                       aria-label="Stage name"
+                      key={stage.name}
                       defaultValue={stage.name}
                       disabled={!canEdit}
                       className={styles.rowLabel}
