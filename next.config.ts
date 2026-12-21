@@ -39,6 +39,12 @@ const nextConfig: NextConfig = {
         // a plain rewrite can't distinguish that page's GET from the API's POST on the same path.
         { source: "/api/invites/:path*", destination: `${BACKEND_ORIGIN}/invites/:path*` },
         // Phase 19's access administration (project people, member teams).
+        // Project files (the raw file is the request body) and pasted attachments. nginx sends these
+        // straight to the backend; the rewrites are the fallback when only Next is reachable.
+        { source: "/api/projects/:projectId/files", destination: `${BACKEND_ORIGIN}/projects/:projectId/files` },
+        { source: "/api/projects/:projectId/files/:path*", destination: `${BACKEND_ORIGIN}/projects/:projectId/files/:path*` },
+        { source: "/api/uploads", destination: `${BACKEND_ORIGIN}/uploads` },
+        { source: "/api/uploads/:path*", destination: `${BACKEND_ORIGIN}/uploads/:path*` },
         { source: "/api/access/:path*", destination: `${BACKEND_ORIGIN}/access/:path*` },
       ],
       afterFiles: [],

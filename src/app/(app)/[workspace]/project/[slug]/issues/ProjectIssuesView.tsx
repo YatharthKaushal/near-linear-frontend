@@ -420,6 +420,9 @@ export const ProjectIssuesView = observer(function ProjectIssuesView({
           <Link className={shellStyles.tab} href={`${base}/issues`} data-active="true">
             Issues
           </Link>
+          <Link className={shellStyles.tab} href={`${base}/files`}>
+            Files
+          </Link>
         </div>
         <span className={shellStyles.headerSpacer} />
         <Suspense

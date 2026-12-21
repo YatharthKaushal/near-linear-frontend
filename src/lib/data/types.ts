@@ -451,6 +451,37 @@ export interface TaskData {
   updatedAt: ISODate;
 }
 
+export type ProjectFileCategory = "erd" | "architecture" | "design" | "document" | "media" | "other";
+
+/**
+ * A file uploaded to a project (backend Phase 27): any type, stored on the backend's disk. Only the
+ * upload route creates one (lib/projects/files.ts); a person may rename, recategorise, describe or
+ * delete it through sync. The bytes are at `/api/projects/:projectId/files/:id/content`.
+ */
+export interface ProjectFileData {
+  id: UUID;
+  projectId: UUID;
+  /** The uploaded file name, "Orders ERD v2.png". Editable. */
+  name: string;
+  /** The file's address: /:workspace/project/:projectSlug/files/:slug. Fixed. */
+  slug: string;
+  category: ProjectFileCategory;
+  description?: string;
+  /** Server-owned, as declared at upload. */
+  mimeType: string;
+  /** Server-owned, lower-case, without the dot. */
+  extension?: string;
+  sizeBytes: number;
+  sha256: string;
+  /** Server-owned: where the bytes are, relative to the backend's uploads folder. */
+  storagePath: string;
+  /** Identity field: who uploaded it. */
+  creatorId: UUID;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+
+
 // ---------- model registry ----------
 export interface ModelDataMap {
   Workspace: WorkspaceData;
@@ -474,6 +505,7 @@ export interface ModelDataMap {
   Stage: StageData;
   ProjectPhase: ProjectPhaseData;
   Task: TaskData;
+  ProjectFile: ProjectFileData;
 }
 
 export type ModelName = keyof ModelDataMap;
@@ -501,6 +533,7 @@ export const MODEL_NAMES: ModelName[] = [
   "Stage",
   "ProjectPhase",
   "Task",
+  "ProjectFile",
 ];
 
 /**
@@ -525,8 +558,9 @@ export const MODEL_NAMES: ModelName[] = [
  *    workaround onboarding used to write to. `ProjectResource` is now an
  *    alias of the shared `ResourceLink` (structurally identical).
  * 8: new Stage, ProjectPhase and Task models (new object stores); IssueData gains `phaseId`.
+ * 9: new ProjectFile model.
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 // ---------- sync protocol ----------
 export type SyncActionType = "I" | "U" | "A" | "D" | "V"; // insert/update/archive/delete/unarchive

@@ -793,6 +793,9 @@ export const ProjectOverviewView = observer(function ProjectOverviewView({
         <Link className={shellStyles.tab} href={`${base}/issues`}>
           Issues
         </Link>
+        <Link className={shellStyles.tab} href={`${base}/files`}>
+          Files
+        </Link>
         <Tooltip content="Add new view">
           <IconButton
             label="Add new view"

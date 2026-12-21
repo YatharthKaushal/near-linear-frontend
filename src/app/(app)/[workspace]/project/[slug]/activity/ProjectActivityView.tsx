@@ -158,6 +158,9 @@ export const ProjectActivityView = observer(function ProjectActivityView({
         <Link className={shellStyles.tab} href={`${base}/issues`}>
           Issues
         </Link>
+        <Link className={shellStyles.tab} href={`${base}/files`}>
+          Files
+        </Link>
       </div>
     ) : undefined;
 
