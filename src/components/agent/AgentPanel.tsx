@@ -13,7 +13,7 @@ import { observer } from "mobx-react-lite";
 import { Icon } from "@/components/icons/Icon";
 import { useSyncClient } from "@/lib/data/DataProvider";
 import { useAgentChats } from "@/lib/agent/chats";
-import { LocalAgentAdapter } from "@/lib/agent/engine";
+import { createAgentAdapter } from "@/lib/agent/adapter";
 import type { AttachmentData } from "@/lib/data/types";
 import { Composer, withAttachmentNote } from "./Composer";
 import { Transcript } from "./Transcript";
@@ -32,7 +32,7 @@ export const AgentPanel = observer(function AgentPanel({
 }): JSX.Element {
   const client = useSyncClient();
   const chats = useAgentChats();
-  const adapter = useMemo(() => new LocalAgentAdapter(client), [client]);
+  const adapter = useMemo(() => createAgentAdapter(client), [client]);
 
   const [text, setText] = useState("");
   const editorRef = useRef<HTMLTextAreaElement>(null);

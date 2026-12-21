@@ -10,8 +10,10 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   Bell,
   Bot,
+  Cpu,
   KeyRound,
   Plug,
   ShieldCheck,
@@ -52,6 +54,7 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
       { path: "account/security", label: "Security & access", icon: ShieldCheck },
       { path: "account/connections", label: "Connected accounts", icon: Link2 },
       { path: "mcp", label: "MCP", icon: Bot },
+      { path: "ai-access", label: "AI access", icon: Cpu },
       { path: "account/agents", label: "Agent personalization", icon: Sparkles },
     ],
   },
@@ -61,6 +64,8 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
       { path: "issue-labels", label: "Issue labels", icon: Tag },
       { path: "project-statuses", label: "Project statuses", icon: CircleDot },
       { path: "integrations", label: "Integrations", icon: Plug },
+      { path: "ai", label: "AI & Agents", icon: Sparkles },
+      { path: "ai-usage", label: "AI usage", icon: Activity },
     ],
   },
   {

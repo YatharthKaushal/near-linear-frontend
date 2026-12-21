@@ -146,6 +146,30 @@ Set `MCP_TOKEN` and `INTEGRATIONS_SIGNING_SECRET` on any deployment — see
 **[§7 (webhook)](BACKEND_API.md#7-integrations-webhook-contract)**. Settings → Integrations shows
 the live endpoint URLs, a copy-paste client config and the tool list.
 
+## AI gateway (optional)
+
+`services/ai-gateway/` is a separate Node service that sits between the team's AI tools (Claude Code,
+Codex, Gemini CLI, the in-app agent) and the model providers. It holds the company's provider **API
+keys** in an encrypted vault, gives each person a personal `nhai_…` key to use instead, routes and
+fails over between keys and providers, enforces model rules, budgets and kill switches, meters spend,
+and can send all provider traffic through one fixed egress IP. It does **not** pool or proxy anyone's
+subscription login, session or OAuth token, and refuses to store one.
+
+It is off until you point the app at it:
+
+```bash
+AI_GATEWAY_ORIGIN=http://localhost:8787   # enables the /api/ai/* rewrite and the three screens
+NEXT_PUBLIC_AGENT_ADAPTER=gateway          # optional: run the in-app agent chat through the gateway (text-only)
+```
+
+With `AI_GATEWAY_ORIGIN` set, Settings gains **AI & Agents** (admins: provider keys, routing, spend,
+people), **AI access** (your keys and client setup) and **AI usage**. Signed-in people are identified by
+the gateway forwarding their PMS session to `GET /auth/me`; admins are the PMS roles in `ADMIN_ROLES` or
+anyone holding the `ai:admin` attribute. Run, configure and operate it from
+**[services/ai-gateway/README.md](services/ai-gateway/README.md)**; the design is in
+[docs/ARCHITECTURE.md](services/ai-gateway/docs/ARCHITECTURE.md) and the ops steps (static IP, key
+rotation, kill switch) in [docs/RUNBOOK.md](services/ai-gateway/docs/RUNBOOK.md).
+
 ## Scripts
 
 ```bash
@@ -166,6 +190,7 @@ npx tsc --noEmit   # typecheck
 | `src/lib/workspace` | Workspace creation, the local workspace registry, team helpers |
 | `src/app/api` | MCP server, chat webhook, and the dev-only sync mock |
 | `src/server` | Server-side store, MCP tools, webhook routing rules |
+| `services/ai-gateway` | Optional AI gateway: key vault, router, metering, budgets, egress (own `package.json`) |
 | `BACKEND_API.md` | Backend contract |
 | `PROGRESS.md` | Build log, decisions and known seams |
 | `docs/analysis` | Design-reference research notes |
