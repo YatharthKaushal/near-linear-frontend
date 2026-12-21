@@ -1,0 +1,130 @@
+/* Phases and tasks on the project page. Mirrors the milestone list's rhythm. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border-radius: var(--radius-row);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--color-control-hover);
+  }
+}
+
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.name {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: var(--font-size-regular);
+  color: var(--color-text-base);
+  border-radius: 4px;
+}
+
+.name:focus {
+  outline: none;
+  background: var(--color-bg-elevated, transparent);
+}
+
+.done {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: var(--font-size-mini);
+  color: var(--color-text-muted);
+}
+
+.overdue {
+  color: #eb5757;
+}
+
+.date {
+  width: 124px;
+  flex: none;
+}
+
+.progress {
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-control-hover);
+  overflow: hidden;
+  flex: none;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  background: #5e6ad2;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.check {
+  flex: none;
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 3px 8px 3px 6px;
+  margin-top: 2px;
+  border-radius: 6px;
+  font-size: var(--font-size-mini);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) {
+  .add:hover {
+    background: var(--color-control-hover);
+    color: var(--color-text-base);
+  }
+}
+
+.empty {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  padding: 4px 6px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.subtle {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-mini);
+  font-weight: var(--font-weight-normal);
+}

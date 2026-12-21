@@ -33,6 +33,8 @@ const ATTRIBUTE_ONLY: Partial<Record<ModelName, string[]>> = {
   ProjectUpdate: MANAGE_PROJECT,
   Milestone: MANAGE_PROJECT,
   Initiative: MANAGE_PROJECT,
+  ProjectPhase: MANAGE_PROJECT,
+  Stage: ["admin:pipelines:manage"],
   Invite: ["admin:invites:manage"],
 };
 
@@ -45,6 +47,8 @@ const NOUN: Partial<Record<ModelName, string>> = {
   ProjectUpdate: "project updates",
   Milestone: "milestones",
   Initiative: "initiatives",
+  ProjectPhase: "project phases",
+  Stage: "project stages",
   Invite: "invites",
   Issue: "issues",
   Comment: "comments",

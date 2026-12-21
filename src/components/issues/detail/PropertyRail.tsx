@@ -1,5 +1,6 @@
 "use client";
 
+import { phasesOf } from "@/lib/work/tasks";
 import { observer } from "mobx-react-lite";
 import clsx from "clsx";
 import { projectIconFor } from "@/components/projects/glyphs";
@@ -71,7 +72,14 @@ export const PropertyRail = observer(function PropertyRail({
   const projectItems: MenuItem[] = projectChoices.map((p) => ({
     label: p.name,
     icon: <span className={styles.projectEmoji}>{projectIconFor(p, 14)}</span>,
-    onSelect: () => client.mutate.updateIssue(issue.id, { projectId: p.id }),
+    onSelect: () => {
+      if (p.id === issue.projectId) return;
+      // A phase belongs to one project, so moving the issue drops its phase.
+      client.queue.enqueue("update", "Issue", issue.id, {
+        projectId: p.id,
+        ...(issue.phaseId !== undefined ? { phaseId: null } : {}),
+      });
+    },
   }));
   if (project !== undefined) {
     projectItems.push(
@@ -80,10 +88,23 @@ export const PropertyRail = observer(function PropertyRail({
         label: "Remove from project",
         onSelect: () => {
           // Wire null clears the optional field (JSON cannot carry undefined).
-          client.queue.enqueue("update", "Issue", issue.id, { projectId: null });
+          client.queue.enqueue("update", "Issue", issue.id, { projectId: null, phaseId: null });
         },
       },
     );
+  }
+
+  const phases = project !== undefined ? phasesOf(store, project.id) : [];
+  const phase = issue.phaseId !== undefined ? phases.find((p) => p.id === issue.phaseId) : undefined;
+  const phaseItems: MenuItem[] = phases.map((p) => ({
+    label: p.name,
+    onSelect: () => client.queue.enqueue("update", "Issue", issue.id, { phaseId: p.id }),
+  }));
+  if (phase !== undefined) {
+    phaseItems.push({ type: "separator" }, {
+      label: "Remove from phase",
+      onSelect: () => client.queue.enqueue("update", "Issue", issue.id, { phaseId: null }),
+    });
   }
 
   return (
@@ -235,6 +256,29 @@ export const PropertyRail = observer(function PropertyRail({
           />
         </div>
       </section>
+
+      {phases.length > 0 ? (
+        <section className={styles.railSection} aria-label="Phase">
+          <div className={styles.sectionHeader}>Phase</div>
+          <div className={styles.sectionContent} data-details-pane-section-content="true">
+            <Menu
+              items={phaseItems}
+              trigger={
+                <button
+                  type="button"
+                  className={styles.detailButton}
+                  data-detail-button="true"
+                  aria-label={phase ? "Change phase" : "Add to phase"}
+                >
+                  <span className={clsx(styles.detailLabel, !phase && styles.detailMuted)}>
+                    {phase ? phase.name : "Add to phase"}
+                  </span>
+                </button>
+              }
+            />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 });

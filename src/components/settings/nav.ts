@@ -20,6 +20,7 @@ import {
   Tag,
   UserRound,
   Workflow,
+  Layers,
   CircleDot,
   Link2,
 } from "lucide-react";
@@ -66,6 +67,7 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
     title: "Admin",
     items: [
       { path: "admin/roles", label: "Roles & permissions", icon: KeyRound, requires: "admin:roles:manage" },
+      { path: "admin/stages", label: "Project stages", icon: Layers, requires: "admin:pipelines:manage" },
       { path: "admin/workflow-rules", label: "Workflow rules", icon: Workflow, requires: "admin:roles:manage" },
     ],
   },

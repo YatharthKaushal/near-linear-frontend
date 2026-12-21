@@ -62,6 +62,9 @@ import {
   UpdateComposer,
   updatesForProject,
 } from "@/components/projects/UpdateComposer";
+import { ProjectPhases } from "@/components/projects/ProjectPhases";
+import { ProjectTasks } from "@/components/projects/ProjectTasks";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { useStore, useSyncClient } from "@/lib/data/DataProvider";
 import {
   insightsKey,
@@ -483,6 +486,7 @@ export const ProjectOverviewView = observer(function ProjectOverviewView({
 }) {
   const client = useSyncClient();
   const store = useStore();
+  const { can, canInProject } = useAuth();
   const router = useRouter();
   const [railOpen, setRailOpen] = useState(true);
 
@@ -571,6 +575,7 @@ export const ProjectOverviewView = observer(function ProjectOverviewView({
   const team =
     project.teamIds[0] !== undefined ? store.get("Team", project.teamIds[0]) : undefined;
   const milestones = store.milestonesForProject(project.id);
+  const canManageProject = can("project:manage") || canInProject("project:manage", project.id);
 
   // Nearest-upcoming target date → yellow milestone-status tint.
   const today = new Date();
@@ -676,6 +681,8 @@ export const ProjectOverviewView = observer(function ProjectOverviewView({
       sub: true,
       icon: null,
     })),
+    { id: "phase-list", label: "Phases", sub: false, icon: <MilestoneDiamond size={16} filled={false} /> },
+    { id: "task-list", label: "Tasks", sub: false, icon: <TextLinesGlyph /> },
   ];
 
   /* ---------- header rows ---------- */
@@ -1156,6 +1163,18 @@ export const ProjectOverviewView = observer(function ProjectOverviewView({
                     Milestone
                   </button>
                 </div>
+              </section>
+
+              {/* ---- phases ---- */}
+              <section id="phase-list" className={styles.section}>
+                <h3 className={styles.sectionHeading}>Phases</h3>
+                <ProjectPhases projectId={project.id} canManage={canManageProject} />
+              </section>
+
+              {/* ---- tasks ---- */}
+              <section id="task-list" className={styles.section}>
+                <h3 className={styles.sectionHeading}>Tasks</h3>
+                <ProjectTasks projectId={project.id} canManage={canManageProject} />
               </section>
             </form>
           </div>

@@ -160,6 +160,8 @@ export interface IssueData {
   labelIds: UUID[];
   projectId?: UUID;
   milestoneId?: UUID;
+  /** The project phase this issue is grouped under. */
+  phaseId?: UUID;
   cycleId?: UUID;
   estimate?: number;
   dueDate?: ISODate;
@@ -380,6 +382,75 @@ export interface CycleData {
   cooldownEndsAt?: ISODate;
 }
 
+/** A pipeline with admin-editable stages. Today only project phases have one. */
+export type Pipeline = "phase";
+export type StageCategory = "unstarted" | "started" | "completed" | "canceled";
+
+/** One step in an admin-editable pipeline; records point at it by id, so renaming updates everything. */
+export interface StageData {
+  id: UUID;
+  pipeline: Pipeline;
+  name: string;
+  color: string;
+  /** What logic may depend on; name and colour are presentation. */
+  category: StageCategory;
+  /** Fractional, ascending left to right. */
+  position: number;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+
+/** A stretch of a project with dates, an owner and a stage (Discovery, Design, Build, Launch). */
+export interface ProjectPhaseData {
+  id: UUID;
+  projectId: UUID;
+  name: string;
+  stageId: UUID;
+  ownerId?: UUID;
+  startDate?: ISODate;
+  endDate?: ISODate;
+  description?: string;
+  sortOrder: number;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+
+export type TaskStatus = "todo" | "in_progress" | "done" | "cancelled";
+export type EntityType = "project" | "phase";
+
+export interface TaskChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+/** A to-do for a person, on a project or one of its phases. Not an issue: no team workflow. */
+export interface TaskData {
+  id: UUID;
+  title: string;
+  description?: string;
+  status: TaskStatus;
+  /** 0 none, 1 urgent, 2 high, 3 medium, 4 low. */
+  priority: number;
+  assigneeId?: UUID;
+  watcherIds: UUID[];
+  /** Identity field: the server stamps the real creator. */
+  creatorId: UUID;
+  startDate?: ISODate;
+  dueDate?: ISODate;
+  /** Server-owned. */
+  completedAt?: ISODate;
+  entityType: EntityType;
+  entityId: UUID;
+  /** Server-derived from the project or phase. */
+  projectId?: UUID;
+  parentTaskId?: UUID;
+  checklist?: TaskChecklistItem[];
+  sortOrder: number;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+
 // ---------- model registry ----------
 export interface ModelDataMap {
   Workspace: WorkspaceData;
@@ -400,6 +471,9 @@ export interface ModelDataMap {
   Invite: InviteData;
   Initiative: InitiativeData;
   Cycle: CycleData;
+  Stage: StageData;
+  ProjectPhase: ProjectPhaseData;
+  Task: TaskData;
 }
 
 export type ModelName = keyof ModelDataMap;
@@ -424,6 +498,9 @@ export const MODEL_NAMES: ModelName[] = [
   "Invite",
   "Initiative",
   "Cycle",
+  "Stage",
+  "ProjectPhase",
+  "Task",
 ];
 
 /**
@@ -447,8 +524,9 @@ export const MODEL_NAMES: ModelName[] = [
  *    `newsletterOptIn` — the last two retire the localStorage profile
  *    workaround onboarding used to write to. `ProjectResource` is now an
  *    alias of the shared `ResourceLink` (structurally identical).
+ * 8: new Stage, ProjectPhase and Task models (new object stores); IssueData gains `phaseId`.
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 // ---------- sync protocol ----------
 export type SyncActionType = "I" | "U" | "A" | "D" | "V"; // insert/update/archive/delete/unarchive
