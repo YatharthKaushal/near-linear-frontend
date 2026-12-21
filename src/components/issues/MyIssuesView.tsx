@@ -62,7 +62,8 @@ import { Header } from "@/components/shell/Header";
 import { ListRow } from "@/components/ui/ListRow";
 import { GroupHeader } from "@/components/ui/GroupHeader";
 import { Button, IconButton } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { AvatarStack } from "@/components/ui/Avatar";
+import { assigneeUsers, assigneesOf } from "@/lib/issues/assignees";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Kbd } from "@/components/ui/Kbd";
 import { Icon } from "@/components/icons/Icon";
@@ -290,8 +291,7 @@ const IssueRow = observer(function IssueRow({
   const store = useStore();
   const state = store.get("WorkflowState", issue.stateId);
   const team = store.get("Team", issue.teamId);
-  const assignee =
-    issue.assigneeId !== undefined ? store.get("User", issue.assigneeId) : undefined;
+  const assignees = assigneeUsers(store, issue);
 
   return (
     <IssueContextMenu issue={issue}>
@@ -315,13 +315,8 @@ const IssueRow = observer(function IssueRow({
             <span aria-hidden="true" />
           )}
           <span className={styles.cellAssignee}>
-            {assignee !== undefined ? (
-              <Avatar
-                initials={assignee.initials}
-                color={assignee.avatarColor}
-                size={18}
-                src={assignee.avatarUrl}
-              />
+            {assignees.length > 0 ? (
+              <AvatarStack users={assignees} size={18} />
             ) : (
               <AssigneePlaceholder />
             )}
@@ -347,8 +342,7 @@ export const MyIssueCard = observer(function MyIssueCard({
   const store = useStore();
   const state = store.get("WorkflowState", issue.stateId);
   const team = store.get("Team", issue.teamId);
-  const assignee =
-    issue.assigneeId !== undefined ? store.get("User", issue.assigneeId) : undefined;
+  const assignees = assigneeUsers(store, issue);
 
   return (
     <IssueContextMenu issue={issue}>
@@ -370,13 +364,8 @@ export const MyIssueCard = observer(function MyIssueCard({
           <span className={boardStyles.cardTitle}>{issue.title}</span>
         </div>
         <span className={boardStyles.cardAssignee}>
-          {assignee !== undefined ? (
-            <Avatar
-              initials={assignee.initials}
-              color={assignee.avatarColor}
-              size={18}
-              src={assignee.avatarUrl}
-            />
+          {assignees.length > 0 ? (
+              <AvatarStack users={assignees} size={18} />
           ) : (
             <span className={boardStyles.assigneePlaceholder} aria-hidden="true" />
           )}
@@ -469,7 +458,7 @@ function tabIssuesFor(
 ): IssueData[] {
   switch (tab) {
     case "assigned":
-      return live.filter((issue) => issue.assigneeId === CURRENT_USER_ID);
+      return live.filter((issue) => assigneesOf(issue).includes(CURRENT_USER_ID));
     case "subscribed":
       return live.filter((issue) => issue.subscriberIds.includes(CURRENT_USER_ID));
     case "created":

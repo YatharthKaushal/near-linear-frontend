@@ -154,6 +154,8 @@ export interface IssueData {
   stateId: UUID;
   priority: Priority;
   assigneeId?: UUID;
+  /** Everyone on the issue; `assigneeId` is kept as the first. Read it through assigneesOf. */
+  assigneeIds?: UUID[];
   creatorId: UUID;
   labelIds: UUID[];
   projectId?: UUID;

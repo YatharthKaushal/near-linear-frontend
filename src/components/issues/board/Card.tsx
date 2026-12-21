@@ -18,7 +18,8 @@ import clsx from "clsx";
 import { observer } from "mobx-react-lite";
 import { useSortable } from "@dnd-kit/sortable";
 import { useSyncClient } from "@/lib/data/DataProvider";
-import { Avatar } from "@/components/ui/Avatar";
+import { AvatarStack } from "@/components/ui/Avatar";
+import { assigneeUsers } from "@/lib/issues/assignees";
 import { Icon } from "@/components/icons/Icon";
 import { StatusIcon } from "@/components/icons/StatusIcon";
 import { openContextMenuFromButton } from "@/components/ui/ContextMenu";
@@ -58,14 +59,14 @@ function CardContent({
   issue,
   state,
   displayProperties,
-  assignee,
+  assignees,
   actions,
 }: {
   issue: IssueData;
   state: WorkflowStateData;
   /** Enabled display-property keys (§11.1) — gates the chip row + footer. */
   displayProperties: readonly string[];
-  assignee: UserData | undefined;
+  assignees: UserData[];
   /** Hover-revealed ⋯ affordance; absent on the static drag preview. */
   actions?: React.ReactNode;
 }) {
@@ -92,13 +93,8 @@ function CardContent({
         <div className={styles.cardFooter}>{formatCreated(issue.createdAt)}</div>
       ) : null}
       <span className={styles.cardAssignee}>
-        {assignee !== undefined ? (
-          <Avatar
-            initials={assignee.initials}
-            color={assignee.avatarColor}
-            size={18}
-            src={assignee.avatarUrl}
-          />
+        {assignees.length > 0 ? (
+          <AvatarStack users={assignees} size={18} max={2} />
         ) : (
           <span className={styles.assigneePlaceholder} aria-hidden="true" />
         )}
@@ -121,10 +117,7 @@ export const BoardCard = observer(function BoardCard({
 }) {
   const client = useSyncClient();
   const moreRef = useRef<HTMLButtonElement>(null);
-  const assignee =
-    issue.assigneeId !== undefined
-      ? client.store.get("User", issue.assigneeId)
-      : undefined;
+  const assignees = assigneeUsers(client.store, issue);
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({
@@ -170,7 +163,7 @@ export const BoardCard = observer(function BoardCard({
           issue={issue}
           state={state}
           displayProperties={displayProperties}
-          assignee={assignee}
+          assignees={assignees}
           actions={
             <button
               ref={moreRef}
@@ -212,10 +205,7 @@ export const BoardCardPreview = observer(function BoardCardPreview({
   displayProperties: readonly string[];
 }) {
   const client = useSyncClient();
-  const assignee =
-    issue.assigneeId !== undefined
-      ? client.store.get("User", issue.assigneeId)
-      : undefined;
+  const assignees = assigneeUsers(client.store, issue);
 
   return (
     <div className={clsx(styles.card, styles.cardLifted)}>
@@ -223,7 +213,7 @@ export const BoardCardPreview = observer(function BoardCardPreview({
         issue={issue}
         state={state}
         displayProperties={displayProperties}
-        assignee={assignee}
+        assignees={assignees}
       />
     </div>
   );

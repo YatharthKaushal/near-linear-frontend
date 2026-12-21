@@ -34,7 +34,8 @@ import {
 } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { observer } from "mobx-react-lite";
-import { Avatar } from "@/components/ui/Avatar";
+import { AvatarStack } from "@/components/ui/Avatar";
+import { assigneeUsers } from "@/lib/issues/assignees";
 import { Button, IconButton } from "@/components/ui/Button";
 import { PriorityIcon, StatusIcon } from "@/components/icons/StatusIcon";
 import { projectIconFor } from "@/components/projects/glyphs";
@@ -232,8 +233,7 @@ const PeekBody = observer(function PeekBody({
   issue: IssueData;
 }): JSX.Element {
   const state = store.get("WorkflowState", issue.stateId);
-  const assignee =
-    issue.assigneeId !== undefined ? store.get("User", issue.assigneeId) : undefined;
+  const assignees = assigneeUsers(store, issue);
   const project =
     issue.projectId !== undefined ? store.get("Project", issue.projectId) : undefined;
   const labels = issue.labelIds
@@ -276,15 +276,10 @@ const PeekBody = observer(function PeekBody({
         </PropertyRow>
 
         <PropertyRow label="Assignee">
-          {assignee !== undefined ? (
+          {assignees.length > 0 ? (
             <>
-              <Avatar
-                initials={assignee.initials}
-                color={assignee.avatarColor}
-                size={16}
-                src={assignee.avatarUrl}
-              />
-              {assignee.displayName}
+              <AvatarStack users={assignees} size={16} />
+              {assignees.map((user) => user.displayName).join(", ")}
             </>
           ) : (
             <>

@@ -20,6 +20,7 @@
  * read back out of the live store.
  */
 
+import { assigneesOf } from "@/lib/issues/assignees";
 import type { SyncClient } from "@/lib/data/SyncClient";
 import type { SyncStore } from "@/lib/data/store";
 import {
@@ -569,7 +570,7 @@ export class LocalAgentAdapter implements AgentAdapter {
 
     // assignee
     if (wantsSelfAssign(text)) {
-      if (issue.assigneeId !== CURRENT_USER_ID) {
+      if (assigneesOf(issue).join() !== CURRENT_USER_ID) {
         fields.assigneeId = CURRENT_USER_ID;
         const user = store.get("User", CURRENT_USER_ID);
         changes.push(`assignee → **${user?.displayName ?? "you"}**`);
@@ -580,7 +581,7 @@ export class LocalAgentAdapter implements AgentAdapter {
         /\bassign\s+([\w.@-]+)\s+to\b/i.exec(text);
       if (assignMatch) {
         const userId = findUser(store, assignMatch[1]);
-        if (userId !== undefined && userId !== issue.assigneeId) {
+        if (userId !== undefined && assigneesOf(issue).join() !== userId) {
           fields.assigneeId = userId;
           const user = store.get("User", userId);
           changes.push(`assignee → **${user?.displayName ?? "unknown"}**`);
@@ -796,9 +797,10 @@ export class LocalAgentAdapter implements AgentAdapter {
     }
     const lines = issues.slice(0, 10).map((i) => {
       const team = store.get("Team", i.teamId);
-      const assignee =
-        i.assigneeId !== undefined ? store.get("User", i.assigneeId) : undefined;
-      const who = assignee ? ` · ${assignee.displayName}` : " · unassigned";
+      const names = assigneesOf(i)
+        .map((id) => store.get("User", id)?.displayName)
+        .filter((name): name is string => name !== undefined);
+      const who = names.length > 0 ? ` · ${names.join(", ")}` : " · unassigned";
       return `- **${i.identifier}** ${i.title} (${team?.name ?? "?"}${who})`;
     });
     const more = issues.length > 10 ? `\n…and ${issues.length - 10} more.` : "";
@@ -842,7 +844,7 @@ export class LocalAgentAdapter implements AgentAdapter {
     const store = this.store;
     const mine = store
       .all("Issue")
-      .filter((i) => !i.archivedAt && i.assigneeId === CURRENT_USER_ID)
+      .filter((i) => !i.archivedAt && assigneesOf(i).includes(CURRENT_USER_ID))
       .sort((a, b) => a.priority - b.priority || b.updatedAt.localeCompare(a.updatedAt));
     if (mine.length === 0) {
       return { text: "You have no issues assigned right now.", actions: [] };
@@ -919,7 +921,7 @@ export class LocalAgentAdapter implements AgentAdapter {
     const breakdown = order
       .filter((c) => (counts.get(c) ?? 0) > 0)
       .map((c) => `- **${c}**: ${counts.get(c) ?? 0}`);
-    const unassigned = issues.filter((i) => i.assigneeId === undefined).length;
+    const unassigned = issues.filter((i) => assigneesOf(i).length === 0).length;
     const recent = issues
       .slice()
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))

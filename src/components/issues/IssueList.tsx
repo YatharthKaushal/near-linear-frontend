@@ -50,7 +50,8 @@ import { openContextMenuFromButton } from "@/components/ui/ContextMenu";
 import { ListRow, RowCheckbox } from "@/components/ui/ListRow";
 import { GroupHeader } from "@/components/ui/GroupHeader";
 import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { AvatarStack } from "@/components/ui/Avatar";
+import { assigneeUsers } from "@/lib/issues/assignees";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Kbd } from "@/components/ui/Kbd";
 import { Icon } from "@/components/icons/Icon";
@@ -217,8 +218,7 @@ const IssueRow = observer(function IssueRow({
 }) {
   const store = useStore();
   const moreRef = useRef<HTMLButtonElement>(null);
-  const assignee =
-    issue.assigneeId !== undefined ? store.get("User", issue.assigneeId) : undefined;
+  const assignees = assigneeUsers(store, issue);
   const selected = selection.isSelected(issue.id);
 
   return (
@@ -301,13 +301,8 @@ const IssueRow = observer(function IssueRow({
           </span>
           <span aria-hidden="true" />
           <span className={styles.cellAssignee}>
-            {assignee !== undefined ? (
-              <Avatar
-                initials={assignee.initials}
-                color={assignee.avatarColor}
-                size={18}
-                src={assignee.avatarUrl}
-              />
+            {assignees.length > 0 ? (
+              <AvatarStack users={assignees} size={18} />
             ) : (
               <AssigneePlaceholder />
             )}

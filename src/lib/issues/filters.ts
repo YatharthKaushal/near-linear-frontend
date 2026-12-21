@@ -1,19 +1,19 @@
 "use client";
 
 /**
- * Issue filter model — MASTER_PROMPT.md §11.2 (CAPTURED) and
+ * Issue filter model - MASTER_PROMPT.md §11.2 (CAPTURED) and
  * docs/analysis/video-timeline-2.md finding 7.
  *
  * Three layers, deliberately separated:
  *
- *  1. THE SHAPE — `Filter` = property + operator + values. A view's filter
+ *  1. THE SHAPE - `Filter` = property + operator + values. A view's filter
  *     set is an AND of chips; each chip's operator decides how its values
  *     combine (any / all / none). Multi-value auto-switches the operator
  *     ("is" ⇢ "is any of", §11.2).
- *  2. THE EVALUATOR — `applyFilters()` is pure: same issues + same filters
+ *  2. THE EVALUATOR - `applyFilters()` is pure: same issues + same filters
  *     ⇒ same array. It never touches React or the URL, so the list, the
  *     board and any future saved-view preview can share it.
- *  3. THE TRANSPORT — filters live in the URL (`?filter=…`) so a filtered
+ *  3. THE TRANSPORT - filters live in the URL (`?filter=…`) so a filtered
  *     view is shareable by copy-paste (§11.2 "Filters encode into the URL")
  *     and survives reload/back-nav for free. `useFilters()` is the only
  *     stateful piece here and it owns nothing: the query string is the
@@ -30,7 +30,7 @@
  * The three separators (`;` `:` `,`) are the only unescaped punctuation:
  * encodeURIComponent escapes all of them inside a value, so parsing is
  * unambiguous without a length prefix or JSON blob. An empty value list is
- * legal (`status:is:`) — a chip the user opened but has not filled yet
+ * legal (`status:is:`) - a chip the user opened but has not filled yet
  * stays in the URL and evaluates as a no-op.
  */
 
@@ -38,6 +38,7 @@ import { useCallback, useMemo, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { SyncStore } from "@/lib/data/store";
 import type { IssueData, Priority } from "@/lib/data/types";
+import { assigneesOf } from "@/lib/issues/assignees";
 
 /* ================================================================
  * Shape
@@ -270,13 +271,13 @@ export function filterValueOptions(
     case "content":
     case "dueDate":
     case "createdAt":
-      // Typed, not picked from a list — the menu renders a text/date field
+      // Typed, not picked from a list - the menu renders a text/date field
       // plus presets for these (see FilterBar's TypedValuePanel).
       return [];
   }
 }
 
-/** Human label for one stored value — chip summary + checklist rows. */
+/** Human label for one stored value - chip summary + checklist rows. */
 export function filterValueLabel(
   property: FilterProperty,
   value: string,
@@ -326,7 +327,7 @@ function matchScalar(operator: FilterOperator, values: string[], actual: string)
       return !values.includes(actual);
     case "before":
     case "after":
-      // Ordering operators are meaningless on ids — treat as inert rather
+      // Ordering operators are meaningless on ids - treat as inert rather
       // than silently emptying the list.
       return true;
     default:
@@ -398,7 +399,7 @@ function matchDate(
 
 /**
  * Resolve a filter value to a team id: URLs shared by hand carry the team
- * KEY ("TRENDZO"), the menus emit the uuid — both must work.
+ * KEY ("TRENDZO"), the menus emit the uuid - both must work.
  */
 function teamIdFor(value: string, store: SyncStore): string {
   return store.get("Team", value) !== undefined ? value : (store.teamByKey(value)?.id ?? value);
@@ -409,8 +410,11 @@ function matchesFilter(issue: IssueData, filter: Filter, store: SyncStore): bool
   switch (property) {
     case "status":
       return matchScalar(operator, values, issue.stateId);
-    case "assignee":
-      return matchScalar(operator, values, issue.assigneeId ?? UNASSIGNED);
+    case "assignee": {
+      // SYNQ-53: "is X" matches when X is any of the issue's assignees.
+      const assignees = assigneesOf(issue);
+      return matchSet(operator, values, assignees.length > 0 ? assignees : [UNASSIGNED]);
+    }
     case "creator":
       return matchScalar(operator, values, issue.creatorId);
     case "priority":
@@ -507,7 +511,7 @@ export function parseFiltersWith<P extends string>(
     const property = parts[0] ?? "";
     const operator = parts[1] ?? "";
     if (!isProperty(property) || !isFilterOperator(operator)) continue;
-    // Values were percent-encoded, so any remaining ":" belongs to nothing —
+    // Values were percent-encoded, so any remaining ":" belongs to nothing -
     // rejoin defensively rather than truncating a hand-edited URL.
     const rawValues = parts.slice(2).join(":");
     const values =
@@ -517,7 +521,7 @@ export function parseFiltersWith<P extends string>(
             try {
               return decodeURIComponent(value);
             } catch {
-              return value; // malformed escape — keep the literal
+              return value; // malformed escape - keep the literal
             }
           });
     filters.push({ id: chipId(property, filters.length), property, operator, values });
@@ -526,7 +530,7 @@ export function parseFiltersWith<P extends string>(
 }
 
 /* ================================================================
- * useFilters — the URL is the state
+ * useFilters - the URL is the state
  * ================================================================ */
 
 export interface FiltersApiOf<P extends string> {
@@ -541,7 +545,7 @@ export type FiltersApi = FiltersApiOf<FilterProperty>;
 
 /**
  * Read/write the current view's filter chips for ANY property vocabulary
- * (`isProperty` is the guard the URL is parsed against — pass a module-level
+ * (`isProperty` is the guard the URL is parsed against - pass a module-level
  * function so the memo stays stable).
  *
  * State lives in `?filter=` and is written with `router.replace()` so the
@@ -549,7 +553,7 @@ export type FiltersApi = FiltersApiOf<FilterProperty>;
  *
  * `viewKey` deliberately scopes nothing: the URL already IS the per-view
  * state, which is what makes a filtered view shareable as a link. Saved views
- * (§10.7) seed that URL at navigation time rather than at hook time — a
+ * (§10.7) seed that URL at navigation time rather than at hook time - a
  * `CustomView` row carries its team and its serialized chip row, and
  * `viewHref()` in components/nav/ViewsPage.tsx composes the two into the
  * destination. So there is nothing left for this hook to look up; the
@@ -574,7 +578,7 @@ export function useFiltersOf<P extends string>(
   // router.replace() commits in a transition, so `raw` still holds the OLD
   // value for the rest of the tick. Two toggles in one tick (checking two
   // boxes fast) would otherwise both branch off the same base and the first
-  // would be lost — so writes chain off the last value we wrote until the
+  // would be lost - so writes chain off the last value we wrote until the
   // URL catches up.
   const pendingRef = useRef<FilterOf<P>[] | null>(null);
   const lastRawRef = useRef(raw);

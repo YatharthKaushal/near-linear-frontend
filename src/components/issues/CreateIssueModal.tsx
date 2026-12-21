@@ -33,7 +33,8 @@ import clsx from "clsx";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
-import { Avatar } from "@/components/ui/Avatar";
+import type { UserData } from "@/lib/data/types";
+import { Avatar, AvatarStack } from "@/components/ui/Avatar";
 import { Icon } from "@/components/icons/Icon";
 import { PriorityIcon, StatusIcon } from "@/components/icons/StatusIcon";
 import { useSyncClient } from "@/lib/data/DataProvider";
@@ -86,7 +87,9 @@ interface DraftProperties {
   teamId: UUID;
   stateId: UUID;
   priority: Priority;
+  /** Drafts saved before an issue could have several assignees. */
   assigneeId?: UUID;
+  assigneeIds?: UUID[];
   projectId?: UUID;
   labelIds: UUID[];
 }
@@ -307,7 +310,7 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
   const [teamId, setTeamId] = useState<UUID | null>(null);
   const [stateId, setStateId] = useState<UUID | null>(null);
   const [priority, setPriority] = useState<Priority>(0);
-  const [assigneeId, setAssigneeId] = useState<UUID | undefined>(undefined);
+  const [assigneeIds, setAssigneeIds] = useState<UUID[]>([]);
   const [projectId, setProjectId] = useState<UUID | undefined>(undefined);
   const [labelIds, setLabelIds] = useState<UUID[]>([]);
   const [parentId, setParentId] = useState<UUID | undefined>(undefined);
@@ -377,7 +380,10 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
       setTitle(draft?.title ?? "");
       setDescription(draft?.description ?? "");
       setPriority(draft?.properties.priority ?? 0);
-      setAssigneeId(draft?.properties.assigneeId);
+      setAssigneeIds(
+        draft?.properties.assigneeIds ??
+          (draft?.properties.assigneeId !== undefined ? [draft.properties.assigneeId] : []),
+      );
       setProjectId(draftMatchesTeam ? draft.properties.projectId : undefined);
       setLabelIds(draft?.properties.labelIds ?? []);
       setParentId(prefill?.parentId);
@@ -424,7 +430,7 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
       prefill: lastPrefillRef.current,
       title,
       description,
-      properties: { teamId, stateId, priority, assigneeId, projectId, labelIds },
+      properties: { teamId, stateId, priority, assigneeIds, projectId, labelIds },
     });
     reallyClose();
   }, [
@@ -433,7 +439,7 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
     title,
     description,
     priority,
-    assigneeId,
+    assigneeIds,
     projectId,
     labelIds,
     reallyClose,
@@ -472,7 +478,8 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
       description: description.trim() === "" ? undefined : description,
       stateId,
       priority,
-      assigneeId,
+      assigneeId: assigneeIds[0],
+      assigneeIds: assigneeIds.length > 0 ? [...assigneeIds] : undefined,
       creatorId: CURRENT_USER_ID,
       labelIds: [...labelIds],
       projectId,
@@ -510,7 +517,7 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
     title,
     description,
     priority,
-    assigneeId,
+    assigneeIds,
     projectId,
     labelIds,
     parentId,
@@ -600,8 +607,10 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
         .all("Label")
         .filter((l) => !l.isGroup && (l.teamId === undefined || l.teamId === teamId))
         .sort((a, b) => a.name.localeCompare(b.name));
-      const assignee =
-        assigneeId !== undefined ? store.get("User", assigneeId) : undefined;
+      const assignees = assigneeIds
+        .map((id) => store.get("User", id))
+        .filter((user): user is UserData => user !== undefined);
+      const assignee = assignees[0];
       const project =
         projectId !== undefined ? store.get("Project", projectId) : undefined;
       const selectedLabels = labelIds
@@ -760,44 +769,47 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
               open={menu === "assignee"}
               onToggle={() => toggleMenu("assignee")}
               ariaLabel={
-                assignee !== undefined
-                  ? `Change assignee: ${assignee.displayName}`
+                assignees.length > 0
+                  ? `Change assignees: ${assignees.map((u) => u.displayName).join(", ")}`
                   : "Assign issue"
               }
               icon={
-                assignee !== undefined ? (
-                  <Avatar
-                    size={16}
-                    initials={assignee.initials}
-                    color={assignee.avatarColor}
-                  />
+                assignees.length > 0 ? (
+                  <AvatarStack users={assignees} size={16} max={3} />
                 ) : (
                   <GlyphPersonDashed />
                 )
               }
-              label={assignee !== undefined ? assignee.displayName : "Assignee"}
+              label={
+                assignee === undefined
+                  ? "Assignee"
+                  : assignees.length > 1
+                    ? `${assignee.displayName} +${assignees.length - 1}`
+                    : assignee.displayName
+              }
               rows={[
                 {
                   key: "none",
                   icon: <GlyphPersonDashed />,
                   label: "No assignee",
-                  selected: assigneeId === undefined,
+                  selected: assigneeIds.length === 0,
                   onSelect: () => {
-                    setAssigneeId(undefined);
+                    setAssigneeIds([]);
                     setMenu(null);
                   },
                 },
+                // People toggle on and off; the menu stays open so several can be picked in a row.
                 ...users.map((u) => ({
                   key: u.id,
                   icon: (
                     <Avatar size={16} initials={u.initials} color={u.avatarColor} />
                   ),
                   label: u.displayName,
-                  selected: u.id === assigneeId,
-                  onSelect: () => {
-                    setAssigneeId(u.id);
-                    setMenu(null);
-                  },
+                  selected: assigneeIds.includes(u.id),
+                  onSelect: () =>
+                    setAssigneeIds((current) =>
+                      current.includes(u.id) ? current.filter((id) => id !== u.id) : [...current, u.id],
+                    ),
                 })),
               ]}
             />

@@ -34,6 +34,7 @@
  * enter/exit vocabulary in commandpalette.module.css.
  */
 
+import { assigneeUsers } from "@/lib/issues/assignees";
 import {
   useCallback,
   useEffect,
@@ -533,8 +534,8 @@ export const CommandPaletteHost = observer(function CommandPaletteHost(): JSX.El
    */
   function issueActions(issue: IssueData): PaletteItem[] {
     const state = store.get("WorkflowState", issue.stateId);
-    const assignee =
-      issue.assigneeId !== undefined ? store.get("User", issue.assigneeId) : undefined;
+    const assignees = assigneeUsers(store, issue);
+    const assignee = assignees[0];
     const users = store
       .all("User")
       .slice()
@@ -592,7 +593,7 @@ export const CommandPaletteHost = observer(function CommandPaletteHost(): JSX.El
         key: "issue.assignee",
         label: "Assign…",
         keys: "a",
-        hint: assignee?.displayName,
+        hint: assignees.length > 0 ? assignees.map((user) => user.displayName).join(", ") : undefined,
         keepOpen: true,
         icon:
           assignee !== undefined ? (

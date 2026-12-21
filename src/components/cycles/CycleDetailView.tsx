@@ -23,7 +23,8 @@ import {
 import { Header } from "@/components/shell/Header";
 import { Icon } from "@/components/icons/Icon";
 import { StatusIcon } from "@/components/icons/StatusIcon";
-import { Avatar } from "@/components/ui/Avatar";
+import { AvatarStack } from "@/components/ui/Avatar";
+import { assigneeUsers } from "@/lib/issues/assignees";
 import { Button, IconButton } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { GroupHeader } from "@/components/ui/GroupHeader";
@@ -71,8 +72,7 @@ const CycleIssueRow = observer(function CycleIssueRow({
   lastInGroup: boolean;
 }) {
   const store = useStore();
-  const assignee =
-    issue.assigneeId !== undefined ? store.get("User", issue.assigneeId) : undefined;
+  const assignees = assigneeUsers(store, issue);
   const created = Date.parse(issue.createdAt);
 
   return (
@@ -94,13 +94,8 @@ const CycleIssueRow = observer(function CycleIssueRow({
         <span className={styles.issueTitle}>{issue.title}</span>
         <span aria-hidden="true" />
         <span className={styles.issueAssignee}>
-          {assignee !== undefined ? (
-            <Avatar
-              initials={assignee.initials}
-              color={assignee.avatarColor}
-              size={18}
-              src={assignee.avatarUrl}
-            />
+          {assignees.length > 0 ? (
+            <AvatarStack users={assignees} size={18} />
           ) : (
             <Icon name="PersonDashed" size={18} color="currentColor" />
           )}

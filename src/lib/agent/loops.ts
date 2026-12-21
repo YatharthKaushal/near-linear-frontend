@@ -17,6 +17,7 @@
  * landed.
  */
 
+import { assigneesOf } from "@/lib/issues/assignees";
 import { makeObservable, observable, runInAction } from "mobx";
 import { useEffect, useState } from "react";
 import type { AgentAction, AgentAdapter } from "@/lib/agent/engine";
@@ -434,8 +435,8 @@ function matchesCondition(
       return issue.labelIds.includes(condition.value);
     case "assignee":
       return condition.value === "unassigned"
-        ? issue.assigneeId === undefined
-        : issue.assigneeId === condition.value;
+        ? assigneesOf(issue).length === 0
+        : assigneesOf(issue).includes(condition.value);
     default:
       return false;
   }

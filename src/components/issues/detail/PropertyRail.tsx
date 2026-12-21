@@ -3,7 +3,8 @@
 import { observer } from "mobx-react-lite";
 import clsx from "clsx";
 import { projectIconFor } from "@/components/projects/glyphs";
-import { Avatar } from "@/components/ui/Avatar";
+import { AvatarStack } from "@/components/ui/Avatar";
+import { assigneeUsers } from "@/lib/issues/assignees";
 import { Icon } from "@/components/icons/Icon";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { PriorityIcon, StatusIcon } from "@/components/icons/StatusIcon";
@@ -51,8 +52,7 @@ export const PropertyRail = observer(function PropertyRail({
   const client = useSyncClient();
 
   const state = store.get("WorkflowState", issue.stateId);
-  const assignee =
-    issue.assigneeId !== undefined ? store.get("User", issue.assigneeId) : undefined;
+  const assignees = assigneeUsers(store, issue);
   const project =
     issue.projectId !== undefined ? store.get("Project", issue.projectId) : undefined;
 
@@ -142,15 +142,15 @@ export const PropertyRail = observer(function PropertyRail({
                 data-detail-button="true"
                 aria-label="Assign"
               >
-                {assignee ? (
-                  <Avatar initials={assignee.initials} color={assignee.avatarColor} size={16} />
+                {assignees.length > 0 ? (
+                  <AvatarStack users={assignees} size={16} />
                 ) : (
                   <DashedPersonIcon />
                 )}
                 <span
-                  className={clsx(styles.detailLabel, !assignee && styles.detailMuted)}
+                  className={clsx(styles.detailLabel, assignees.length === 0 && styles.detailMuted)}
                 >
-                  {assignee ? assignee.displayName : "Assign"}
+                  {assignees.length > 0 ? assignees.map((user) => user.displayName).join(", ") : "Assign"}
                 </span>
               </button>
             }

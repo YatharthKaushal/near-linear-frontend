@@ -2,7 +2,7 @@
 
 /**
  * The one source of truth for "what can this property be set to, and what
- * happens when you pick a value" — MASTER_PROMPT.md §6.3.
+ * happens when you pick a value" - MASTER_PROMPT.md §6.3.
  *
  * The four property pickers (StatusPicker/PriorityPicker/AssigneePicker/
  * LabelPicker) render these rows inside the anchored PickerMenu surface; the
@@ -19,6 +19,7 @@ import * as React from "react";
 import type { SyncClient } from "@/lib/data/SyncClient";
 import type { SyncStore } from "@/lib/data/store";
 import type { IssueData, Priority } from "@/lib/data/types";
+import { assigneePatch, assigneesOf } from "@/lib/issues/assignees";
 import { Avatar } from "@/components/ui/Avatar";
 import { PriorityIcon, StatusIcon } from "@/components/icons/StatusIcon";
 import type { PickerItem } from "./PickerMenu";
@@ -28,7 +29,7 @@ import { Icon } from "@/components/icons/Icon";
  * Glyphs shared by the picker rows
  * ================================================================ */
 
-/** 16px dashed circle — the "no assignee" glyph (dashed-person idiom). */
+/** 16px dashed circle - the "no assignee" glyph (dashed-person idiom). */
 export function NoAssigneeIcon() {
   return <Icon name="PersonDashed" size={16} color="currentColor" />;
 }
@@ -118,19 +119,17 @@ export function buildAssigneeItems(
       label: "No assignee",
       icon: <NoAssigneeIcon />,
       selected:
-        issues.length > 0 && issues.every((issue) => issue.assigneeId === undefined),
+        issues.length > 0 && issues.every((issue) => assigneesOf(issue).length === 0),
       onSelect: () => {
-        for (const id of issueIds) {
-          // Wire `null` clears the field (JSON cannot carry undefined);
-          // the store normalizes it back to undefined on merge.
-          client.mutate.updateIssue(id, {
-            assigneeId: null as unknown as string,
-          });
-        }
+        for (const id of issueIds) client.mutate.updateIssue(id, assigneePatch([]));
       },
     },
-    ...users.map(
-      (user): PickerItem => ({
+    ...users.map((user): PickerItem => {
+      // SYNQ-53: people toggle like labels (all have them → remove, otherwise add where missing),
+      // and the menu stays open so several can be picked in a row.
+      const allHave =
+        issues.length > 0 && issues.every((issue) => assigneesOf(issue).includes(user.id));
+      return {
         id: user.id,
         label: user.displayName,
         icon: (
@@ -142,15 +141,21 @@ export function buildAssigneeItems(
           />
         ),
         hint: user.name !== user.displayName ? user.name : undefined,
-        selected:
-          issues.length > 0 && issues.every((issue) => issue.assigneeId === user.id),
+        selected: allHave,
+        keepOpen: true,
         onSelect: () => {
-          for (const id of issueIds) {
-            client.mutate.updateIssue(id, { assigneeId: user.id });
+          for (const issue of issues) {
+            const ids = assigneesOf(issue);
+            const has = ids.includes(user.id);
+            if (allHave) {
+              if (has) client.mutate.updateIssue(issue.id, assigneePatch(ids.filter((id) => id !== user.id)));
+            } else if (!has) {
+              client.mutate.updateIssue(issue.id, assigneePatch([...ids, user.id]));
+            }
           }
         },
-      }),
-    ),
+      };
+    }),
   ];
 }
 

@@ -19,7 +19,8 @@ import { useStore } from "@/lib/data/DataProvider";
 import type { IssueData } from "@/lib/data/types";
 import { openCreateIssue } from "@/components/issues/CreateIssueModal";
 import { StatusPicker } from "@/components/issues/pickers/StatusPicker";
-import { Avatar } from "@/components/ui/Avatar";
+import { AvatarStack } from "@/components/ui/Avatar";
+import { assigneeUsers } from "@/lib/issues/assignees";
 import { Icon } from "@/components/icons/Icon";
 import { StatusIcon } from "@/components/icons/StatusIcon";
 import styles from "./detail.module.css";
@@ -42,8 +43,7 @@ const SubIssueRow = observer(function SubIssueRow({
 }) {
   const store = useStore();
   const state = store.get("WorkflowState", issue.stateId);
-  const assignee =
-    issue.assigneeId !== undefined ? store.get("User", issue.assigneeId) : undefined;
+  const assignees = assigneeUsers(store, issue);
 
   return (
     <div className={styles.subIssueRow}>
@@ -72,14 +72,7 @@ const SubIssueRow = observer(function SubIssueRow({
         {issue.title}
       </Link>
       <span className={styles.subIssueAssignee}>
-        {assignee !== undefined ? (
-          <Avatar
-            initials={assignee.initials}
-            color={assignee.avatarColor}
-            size={18}
-            src={assignee.avatarUrl}
-          />
-        ) : null}
+        {assignees.length > 0 ? <AvatarStack users={assignees} size={18} /> : null}
       </span>
     </div>
   );

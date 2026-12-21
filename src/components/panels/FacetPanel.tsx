@@ -51,6 +51,7 @@ import { insightsKey, setFlag } from "@/lib/projects/localPrefs";
 import { showToast } from "@/lib/toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/icons/Icon";
+import { assigneesOf } from "@/lib/issues/assignees";
 import { PriorityIcon } from "@/components/icons/StatusIcon";
 import { HealthIcon, projectIconFor } from "@/components/projects/glyphs";
 import css from "./facetpanel.module.css";
@@ -266,7 +267,7 @@ function issuesInScope(
     }
     default:
       // "assigned" and any unknown tab value fall back to the assigned set.
-      return live.filter((issue) => issue.assigneeId === CURRENT_USER_ID);
+      return live.filter((issue) => assigneesOf(issue).includes(CURRENT_USER_ID));
   }
 }
 
@@ -279,7 +280,10 @@ function issueFacetRows(
   const { add } = filtersApi;
   switch (tab) {
     case "assignees": {
-      const counts = tally(issues, (issue) => [issue.assigneeId ?? UNASSIGNED]);
+      const counts = tally(issues, (issue) => {
+        const assignees = assigneesOf(issue);
+        return assignees.length > 0 ? assignees : [UNASSIGNED];
+      });
       return Array.from(counts, ([key, count]): FacetRowModel => {
         if (key === UNASSIGNED) {
           return {
