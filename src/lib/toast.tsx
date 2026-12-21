@@ -46,10 +46,33 @@ export function showCopyToast(message: string) {
   toast(message, { icon: <ClipboardIcon /> });
 }
 
+/**
+ * `navigator.clipboard` only exists in secure contexts (https / localhost), so on a plain-http
+ * deployment it is undefined - fall back to a hidden textarea + `execCommand("copy")`.
+ */
+function legacyCopy(text: string): boolean {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  try {
+    return document.execCommand("copy");
+  } finally {
+    document.body.removeChild(area);
+  }
+}
+
 /** Copy text via the Clipboard API, then confirm with a clipboard toast. */
 export async function copyToClipboard(text: string, toastMessage: string) {
   try {
-    await navigator.clipboard.writeText(text);
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText !== undefined) {
+      await navigator.clipboard.writeText(text);
+    } else if (!legacyCopy(text)) {
+      throw new Error("copy unsupported");
+    }
     showCopyToast(toastMessage);
   } catch {
     toast("Failed to copy to clipboard");

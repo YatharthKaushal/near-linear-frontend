@@ -30,7 +30,8 @@ import { adminApi, AdminApiError, type AdminMember } from "@/lib/admin/adminApi"
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useSyncClient } from "@/lib/data/DataProvider";
 import { CURRENT_USER_ID } from "@/lib/issues/viewPrefs";
-import { showToast } from "@/lib/toast";
+import { fetchInviteLink } from "@/lib/invites/inviteLink";
+import { copyToClipboard, showToast } from "@/lib/toast";
 import type { UserData, WorkspaceRole } from "@/lib/data/types";
 import {
   ROLE_LABEL,
@@ -170,6 +171,14 @@ export const MembersView = observer(function MembersView(): JSX.Element {
         onSelect: () => setRemoving(user),
       },
     ];
+  };
+
+  const copyInviteLink = (id: string, email: string): void => {
+    fetchInviteLink(id).then(
+      (url) => void copyToClipboard(url, `Copied invite link for ${email}`),
+      (err: unknown) =>
+        showToast(err instanceof Error ? err.message : "Could not create an invite link."),
+    );
   };
 
   const revokeInvite = (id: string, email: string): void => {
@@ -345,6 +354,10 @@ export const MembersView = observer(function MembersView(): JSX.Element {
                       <Menu
                         align="end"
                         items={[
+                          {
+                            label: "Copy invite link",
+                            onSelect: () => copyInviteLink(invite.id, invite.email),
+                          },
                           {
                             label: "Revoke invite",
                             onSelect: () => revokeInvite(invite.id, invite.email),

@@ -4,16 +4,12 @@
  * "Invite people" — opened from the workspace menu, the sidebar's Try section
  * and the Members page (MASTER_PROMPT.md §17.2 "email invite (role + teams)").
  *
- * What is real here: the pending-invite row. It is written through the
- * local-first engine (Invite model), shows up immediately in the Members
- * directory and survives a reload like any other row.
- *
- * ── BACKEND SEAM ─────────────────────────────────────────────────────────
- * Delivering the mail is the only server-side half:
- *   POST /workspaces/:id/invites { email, role }  → 201 { invite }
- *   (sends the invite mail + reusable link; acceptance flips the invite into
- *   a real User row through the normal sync stream).
- * Until that exists the row simply stays "Pending".
+ * What is real here: the pending-invite row is written through the
+ * local-first engine (Invite model) and shows up in the Members directory
+ * immediately. No mail provider is configured, so after sending, the dialog
+ * shows a shareable accept link (POST /api/invites/:id/link) for the admin to
+ * pass on. Opening it - or simply signing up with the invited address -
+ * creates the account with the invited role and marks the invite accepted.
  */
 
 import { useCallback, useEffect, useState, type JSX } from "react";
@@ -24,7 +20,8 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useSyncClient } from "@/lib/data/DataProvider";
 import { CURRENT_USER_ID } from "@/lib/issues/viewPrefs";
-import { showToast } from "@/lib/toast";
+import { fetchInviteLink } from "@/lib/invites/inviteLink";
+import { copyToClipboard } from "@/lib/toast";
 import type { InviteData, WorkspaceRole } from "@/lib/data/types";
 import styles from "@/components/workspace/directory.module.css";
 
@@ -63,11 +60,33 @@ export const InvitePeopleDialogHost = observer(function InvitePeopleDialogHost()
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<WorkspaceRole>("member");
   const [submitted, setSubmitted] = useState(false);
+  // Set once the invite has been sent: the dialog then shows the shareable link instead of the form.
+  const [sent, setSent] = useState<{ id: string; email: string } | null>(null);
+  const [link, setLink] = useState<{ state: "loading" | "ready" | "error"; url: string; message: string }>({
+    state: "loading",
+    url: "",
+    message: "",
+  });
 
   const reset = useCallback(() => {
     setEmail("");
     setRole("member");
     setSubmitted(false);
+    setSent(null);
+    setLink({ state: "loading", url: "", message: "" });
+  }, []);
+
+  const loadLink = useCallback((inviteId: string, attempts: number): void => {
+    setLink({ state: "loading", url: "", message: "" });
+    fetchInviteLink(inviteId, attempts).then(
+      (url) => setLink({ state: "ready", url, message: "" }),
+      (err: unknown) =>
+        setLink({
+          state: "error",
+          url: "",
+          message: err instanceof Error ? err.message : "Could not create an invite link.",
+        }),
+    );
   }, []);
 
   useEffect(() => {
@@ -109,18 +128,88 @@ export const InvitePeopleDialogHost = observer(function InvitePeopleDialogHost()
       status: "pending",
       createdAt: new Date().toISOString(),
     };
-    client.queue.enqueue(
-      "create",
-      "Invite",
-      invite.id,
-      invite as unknown as Record<string, unknown>,
-    );
-    setOpen(false);
-    showToast(`Invited ${invite.email}`);
+    try {
+      client.queue.enqueue(
+        "create",
+        "Invite",
+        invite.id,
+        invite as unknown as Record<string, unknown>,
+      );
+    } catch {
+      return; // the permission pre-flight already told the user why
+    }
+    setSent({ id: invite.id, email: invite.email });
+    loadLink(invite.id, 8);
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen} width={480} label="Invite people">
+      {sent !== null ? (
+        <>
+          <div className={styles.dialogHeader}>
+            <span className={styles.dialogTitle}>Invite created</span>
+            <span className={styles.dialogSub}>
+              No email is sent from here. Share this link with {sent.email}, or just ask them to
+              sign up with that address and they will join automatically.
+            </span>
+          </div>
+          <div className={styles.dialogBody}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="invite-link">
+                Invite link
+              </label>
+              <div className={styles.fieldRow}>
+                <div className={`${styles.field} ${styles.grow}`}>
+                  <Input
+                    id="invite-link"
+                    inputSize="sm"
+                    readOnly
+                    spellCheck={false}
+                    value={
+                      link.state === "ready"
+                        ? link.url
+                        : link.state === "loading"
+                          ? "Creating link…"
+                          : ""
+                    }
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                </div>
+                <Button
+                  variant="primary"
+                  size={32}
+                  disabled={link.state !== "ready"}
+                  onClick={() => void copyToClipboard(link.url, "Copied invite link")}
+                >
+                  Copy link
+                </Button>
+              </div>
+              {link.state === "error" ? (
+                <span className={styles.error}>
+                  {link.message}{" "}
+                  <Button variant="ghost" size={24} onClick={() => loadLink(sent.id, 3)}>
+                    Try again
+                  </Button>
+                </span>
+              ) : (
+                <span className={styles.hint}>
+                  The link works for 7 days and for one person. You can copy a fresh one any time
+                  from Members, under Pending invites.
+                </span>
+              )}
+            </div>
+          </div>
+          <div className={styles.dialogFooter}>
+            <Button variant="secondary" size={32} onClick={reset}>
+              Invite another
+            </Button>
+            <Button variant="primary" size={32} onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
       <div className={styles.dialogHeader}>
         <span className={styles.dialogTitle}>Invite people</span>
         <span className={styles.dialogSub}>
@@ -175,7 +264,7 @@ export const InvitePeopleDialogHost = observer(function InvitePeopleDialogHost()
 
       <div className={styles.dialogFooter}>
         <span className={styles.footerNote}>
-          Sending the mail needs the invites backend — the row is created either way.
+          You get a link to share. No email is sent.
         </span>
         <Button variant="secondary" size={32} onClick={() => setOpen(false)}>
           Cancel
@@ -184,6 +273,8 @@ export const InvitePeopleDialogHost = observer(function InvitePeopleDialogHost()
           Send invite
         </Button>
       </div>
+        </>
+      )}
     </Dialog>
   );
 });
