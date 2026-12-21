@@ -50,6 +50,15 @@ export type SyncClientStatus = "booting" | "ready" | "error";
 const META_SAVE_DEBOUNCE_MS = 400;
 
 /**
+ * NEXT_PUBLIC_SYNC_ALWAYS_FRESH=true: never trust the IndexedDB mirror at boot. Every page load
+ * pulls a fresh bootstrap from the server and replaces the local rows (the mirror is still written,
+ * and the live stream still applies deltas afterwards). If the server can't be reached, the mirror
+ * is used as a fallback so the app still opens offline. Off by default: the cache is what makes
+ * warm starts instant.
+ */
+const ALWAYS_FRESH = process.env.NEXT_PUBLIC_SYNC_ALWAYS_FRESH === "true";
+
+/**
  * The transport seam. `http` speaks the documented REST/SSE contract against
  * the real backend.
  *
@@ -223,7 +232,18 @@ export class SyncClient {
 
     // 2) bootstrap — warm (IndexedDB) or cold (transport)
     const meta = await persistence.getMeta();
-    if (meta !== undefined) {
+    let refreshed = false;
+    if (meta !== undefined && ALWAYS_FRESH) {
+      try {
+        await this.#rebootstrap(persistence);
+        refreshed = true;
+      } catch (error) {
+        console.warn("[SyncClient] fresh load failed, falling back to the local mirror", error);
+      }
+    }
+    if (refreshed) {
+      // rows, lastSyncId and the access fingerprint are already current
+    } else if (meta !== undefined) {
       const rows = await persistence.loadAll();
       this.store.hydrate(rows);
       this.#bootstrappedAt = meta.bootstrappedAt;
@@ -295,8 +315,6 @@ export class SyncClient {
     const { rows, lastSyncId, schemaVersion, accessFingerprint } = await this.#transport.bootstrap();
     this.store.replaceAll(rows);
     await persistence.replaceRows(rows);
-    // Let the auth layer re-read this person's permissions (their project roles changed too).
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("linear:access-changed"));
     this.#bootstrappedAt = new Date().toISOString();
     this.#accessFingerprint = accessFingerprint;
     await persistence.setMeta({
@@ -320,6 +338,8 @@ export class SyncClient {
     this.#persistChain
       .then(() => this.#rebootstrap(persistence))
       .then(() => {
+        // Let the auth layer re-read this person's permissions (their project roles changed too).
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("linear:access-changed"));
         if (!this.disposed) this.#openDeltaStream();
       })
       .catch((error: unknown) => {

@@ -50,7 +50,7 @@ export const SettingsSidebar = observer(function SettingsSidebar({
   const teamItems = teams.filter(
     (team) => needle === "" || team.name.toLowerCase().includes(needle),
   );
-  const showJoin = needle === "" || "join or create a team".includes(needle);
+  const showJoin = can("team:manage") && (needle === "" || "join or create a team".includes(needle));
   const nothingFound = groups.length === 0 && teamItems.length === 0 && !showJoin;
 
   return (

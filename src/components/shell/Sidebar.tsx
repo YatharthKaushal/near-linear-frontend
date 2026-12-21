@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons/Icon";
 import { openCreateIssue } from "@/components/issues/CreateIssueModal";
 import { HelpMenu } from "@/components/nav/HelpMenu";
 import { JoinTeamMenu } from "@/components/nav/JoinTeamMenu";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { SidebarMoreMenu } from "@/components/nav/MoreMenu";
 import { openCreateTeamDialog } from "@/components/teams/CreateTeamDialog";
 import { WorkspaceMenu } from "@/components/nav/WorkspaceMenu";
@@ -53,6 +54,8 @@ export const Sidebar = observer(function Sidebar({
   const pathname = usePathname();
   const client = useSyncClient();
   const store = client.store;
+  const { can } = useAuth();
+  const canManageTeams = can("team:manage");
   const ready = client.status !== "booting";
   const [resizing, setResizing] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
@@ -331,19 +334,22 @@ export const Sidebar = observer(function Sidebar({
                     <Icon name="Disclosure" size={12} />
                   </span>
                 </button>
-                <JoinTeamMenu
-                  workspace={workspace}
-                  trigger={
-                    <button
-                      type="button"
-                      className={styles.sectionAction}
-                      aria-label="Create or join a team"
-                      aria-haspopup="menu"
-                    >
-                      <Icon name="Plus" size={14} />
-                    </button>
-                  }
-                />
+                {/* Team membership is assigned by admins (the server requires team:manage). */}
+                {canManageTeams ? (
+                  <JoinTeamMenu
+                    workspace={workspace}
+                    trigger={
+                      <button
+                        type="button"
+                        className={styles.sectionAction}
+                        aria-label="Create or join a team"
+                        aria-haspopup="menu"
+                      >
+                        <Icon name="Plus" size={14} />
+                      </button>
+                    }
+                  />
+                ) : null}
               </div>
               <div
                 id="sidebarMyTeams"
