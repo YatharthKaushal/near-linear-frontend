@@ -32,7 +32,9 @@ import type {
   ProjectData,
   ProjectStatusCategory,
 } from "@/lib/data/types";
-import { PRESET_COLORS, PRESET_EMOJIS } from "./pickers";
+import { PRESET_COLORS, PRESET_ICONS } from "./pickers";
+import { projectIconFor } from "./glyphs";
+import { PROJECT_ICONS, projectIconValue } from "@/components/icons/lucide";
 import css from "./dialogs.module.css";
 
 const STATUS_OPTIONS: SelectOption[] = [
@@ -107,7 +109,7 @@ export const NewProjectDialog = observer(function NewProjectDialog({
 
   const [name, setName] = React.useState("");
   const [summary, setSummary] = React.useState("");
-  const [icon, setIcon] = React.useState<string>(PRESET_EMOJIS[0] ?? "🚀");
+  const [icon, setIcon] = React.useState<string>(PRESET_ICONS[0]!);
   const [color, setColor] = React.useState<string>(PRESET_COLORS[0] ?? "#4ea7fc");
   const [statusCategory, setStatusCategory] = React.useState("backlog");
   const [priority, setPriority] = React.useState("0");
@@ -123,7 +125,7 @@ export const NewProjectDialog = observer(function NewProjectDialog({
     if (!open) return;
     setName("");
     setSummary("");
-    setIcon(PRESET_EMOJIS[0] ?? "🚀");
+    setIcon(PRESET_ICONS[0]!);
     setColor(PRESET_COLORS[0] ?? "#4ea7fc");
     setStatusCategory("backlog");
     setPriority("0");
@@ -203,7 +205,7 @@ export const NewProjectDialog = observer(function NewProjectDialog({
         <div className={css.body}>
           <div className={css.titleRow}>
             <span className={css.iconPreview} aria-hidden="true">
-              {icon}
+              {projectIconFor({ icon, color })}
             </span>
             <Input
               inputSize="sm"
@@ -229,20 +231,25 @@ export const NewProjectDialog = observer(function NewProjectDialog({
           <div className={css.field}>
             <span className={css.fieldLabel}>Icon</span>
             <div className={css.choiceRow} role="radiogroup" aria-label="Project icon">
-              {PRESET_EMOJIS.map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  role="radio"
-                  aria-checked={choice === icon}
-                  aria-label={`Icon ${choice}`}
-                  className={css.choice}
-                  data-selected={choice === icon ? "true" : undefined}
-                  onClick={() => setIcon(choice)}
-                >
-                  {choice}
-                </button>
-              ))}
+              {PROJECT_ICONS.map((choice) => {
+                const value = projectIconValue(choice.key);
+                const Glyph = choice.icon;
+                return (
+                  <button
+                    key={choice.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={value === icon}
+                    aria-label={`Icon: ${choice.label}`}
+                    title={choice.label}
+                    className={css.choice}
+                    data-selected={value === icon ? "true" : undefined}
+                    onClick={() => setIcon(value)}
+                  >
+                    <Glyph size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
           </div>
 

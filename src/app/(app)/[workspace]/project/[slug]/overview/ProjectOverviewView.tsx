@@ -101,16 +101,6 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 
 const MONTH_SHORT = new Intl.DateTimeFormat("en-US", { month: "short" });
 
-/**
- * Emoji project icons start with a non-ASCII unit; sprite names are ASCII
- * (same heuristic as glyphs.projectIconFor). Rendering the raw emoji lets
- * the local wrapper set its size (16px crumb / 22px picker — CAPTURED),
- * where projectIconFor fixes emoji at the 13px table-tile size.
- */
-function isEmojiIcon(icon: string | undefined): icon is string {
-  return icon !== undefined && icon !== "" && icon.charCodeAt(0) > 0x7f;
-}
-
 /** Date-only ISO ("2026-07-27") parsed in local time (no UTC day shift). */
 function parseDateOnly(iso: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
@@ -705,7 +695,7 @@ export const ProjectOverviewView = observer(function ProjectOverviewView({
         </span>
         <Link className={styles.crumbCurrent} href={`${base}/overview`} title={project.name}>
           <span className={styles.crumbProjectIcon} data-type="emoji" aria-hidden="true">
-            {isEmojiIcon(project.icon) ? project.icon : projectIconFor(project)}
+            {projectIconFor(project)}
           </span>
           {project.name}
         </Link>
@@ -870,9 +860,7 @@ export const ProjectOverviewView = observer(function ProjectOverviewView({
                       className={styles.iconPickerBtn}
                       aria-label="Choose icon"
                     >
-                      {isEmojiIcon(project.icon)
-                        ? project.icon
-                        : projectIconFor(project)}
+                      {projectIconFor(project)}
                     </button>
                   }
                 />

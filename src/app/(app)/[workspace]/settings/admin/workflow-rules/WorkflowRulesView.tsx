@@ -1,17 +1,18 @@
 "use client";
 
 /**
- * Settings → Admin → Workflow Rules (docs/IMPLEMENTATION_PLAN.md Phase 11, task 9) — configures
+ * Settings → Admin → Workflow Rules (docs/IMPLEMENTATION_PLAN.md Phase 11, task 9) - configures
  * Phase 8's opt-in workflow transition engine per team. A team with zero rules stays fully
  * permissive (today's behavior); this screen is the only way to add restrictions.
  *
- * Server-internal REST resource (`@/lib/admin/adminApi`), like RolesView — not a wire model, so no
+ * Server-internal REST resource (`@/lib/admin/adminApi`), like RolesView - not a wire model, so no
  * `client.queue`/`store` here for the rules themselves (team/category data still comes from the
  * store, same as every other Settings screen).
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { observer } from "mobx-react-lite";
+import { ArrowRight, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import {
@@ -40,13 +41,25 @@ const CATEGORY_LABEL: Record<StateCategory, string> = {
 
 const CATEGORY_OPTIONS = CATEGORY_ORDER.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }));
 
+/** Keeps the word "to" for screen readers where the arrow icon (aria-hidden) stands in for it. */
+const VISUALLY_HIDDEN: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+};
+
+const errorMessage = (err: unknown) => (err instanceof AdminApiError ? err.message : "Something went wrong.");
+
 export const WorkflowRulesView = observer(function WorkflowRulesView() {
   const store = useStore();
   const teams = store.all("Team").slice().sort((a, b) => a.sortOrder - b.sortOrder);
   const [teamId, setTeamId] = useState<string>("");
 
   // The store is still hydrating on first render (before bootstrap resolves), so `teams` starts
-  // empty — default to the first team once it actually has one, but only once (never override an
+  // empty - default to the first team once it actually has one, but only once (never override an
   // admin's deliberate pick).
   useEffect(() => {
     if (teamId === "" && teams.length > 0) setTeamId(teams[0]!.id);
@@ -55,14 +68,26 @@ export const WorkflowRulesView = observer(function WorkflowRulesView() {
   const [fromCategory, setFromCategory] = useState<string>(CATEGORY_ORDER[0]);
   const [toCategory, setToCategory] = useState<string>(CATEGORY_ORDER[1] ?? CATEGORY_ORDER[0]);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  // The team whose rules belong on screen, so a slow response for an earlier pick is dropped.
+  const latestTeamId = useRef("");
 
   const reload = useCallback(async (forTeamId: string) => {
+    latestTeamId.current = forTeamId;
+    setLoadError("");
     if (forTeamId === "") {
       setRules([]);
       return;
     }
     setRules(null);
-    setRules(await adminApi.listTransitionRules(forTeamId));
+    try {
+      const next = await adminApi.listTransitionRules(forTeamId);
+      if (latestTeamId.current === forTeamId) setRules(next);
+    } catch (err) {
+      if (latestTeamId.current !== forTeamId) return;
+      setLoadError(errorMessage(err));
+      showToast(`Couldn't load workflow rules: ${errorMessage(err)}`);
+    }
   }, []);
 
   useEffect(() => {
@@ -74,15 +99,22 @@ export const WorkflowRulesView = observer(function WorkflowRulesView() {
     try {
       await adminApi.createTransitionRule(teamId, { fromCategory, toCategory });
       showToast("Transition rule added");
-      await reload(teamId);
     } catch (err) {
-      setError(err instanceof AdminApiError ? err.message : "Something went wrong.");
+      setError(errorMessage(err));
+      showToast(`Couldn't add the rule: ${errorMessage(err)}`);
+      return;
     }
+    await reload(teamId);
   };
 
   const deleteRule = async (ruleId: string) => {
-    await adminApi.deleteTransitionRule(teamId, ruleId);
-    showToast("Transition rule removed");
+    try {
+      await adminApi.deleteTransitionRule(teamId, ruleId);
+      showToast("Transition rule removed");
+    } catch (err) {
+      showToast(`Couldn't remove the rule: ${errorMessage(err)}`);
+      return;
+    }
     await reload(teamId);
   };
 
@@ -90,7 +122,7 @@ export const WorkflowRulesView = observer(function WorkflowRulesView() {
     <>
       <SettingsPageHeader
         title="Workflow Rules"
-        description="Restrict which category-to-category state transitions a team allows. No rules for a team means any transition is allowed, same as today."
+        description="Choose which changes of status category each team allows (for example Backlog to In Progress). A team with no rules allows every status change. Once a team has any rule, a move from one category to another is refused unless a rule allows it. Moves between statuses in the same category are always allowed."
       />
 
       <SettingsSections>
@@ -114,10 +146,25 @@ export const WorkflowRulesView = observer(function WorkflowRulesView() {
           title="Rules"
           description={
             rules !== null && rules.length === 0
-              ? "No rules for this team — every category-to-category move is currently allowed."
+              ? "No rules for this team, so every status change is allowed. Once you add a rule, only the category changes listed here are allowed, so add every move the team needs."
               : undefined
           }
         >
+          {rules !== null && rules.length > 0 ? (
+            <p
+              role="note"
+              className={styles.rowLabel}
+              style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: 0 }}
+            >
+              <TriangleAlert
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                style={{ flex: "none", marginTop: 2, color: "var(--color-orange)" }}
+              />
+              Only the moves listed below are allowed for this team; any other change of status category is refused.
+            </p>
+          ) : null}
           <SettingsCard
             footer={
               <span className={styles.inlineForm}>
@@ -127,7 +174,7 @@ export const WorkflowRulesView = observer(function WorkflowRulesView() {
                   onValueChange={setFromCategory}
                   options={CATEGORY_OPTIONS}
                 />
-                <span className={styles.fieldHint}>→</span>
+                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" className={styles.fieldHint} style={{ flex: "none" }} />
                 <Select label="To" value={toCategory} onValueChange={setToCategory} options={CATEGORY_OPTIONS} />
                 <Button variant="secondary" size={32} disabled={teamId === ""} onClick={() => void createRule()}>
                   Add rule
@@ -136,15 +183,23 @@ export const WorkflowRulesView = observer(function WorkflowRulesView() {
             }
           >
             {rules === null ? (
-              <SettingsEmptyRow>Loading…</SettingsEmptyRow>
+              <SettingsEmptyRow>
+                {loadError !== "" ? (
+                  <span className={styles.error}>Couldn&apos;t load workflow rules: {loadError}</span>
+                ) : (
+                  "Loading…"
+                )}
+              </SettingsEmptyRow>
             ) : rules.length === 0 ? (
               <SettingsEmptyRow>No rules yet.</SettingsEmptyRow>
             ) : (
               rules.map((rule) => (
                 <SettingsCustomRow key={rule.id}>
                   <span className={styles.rowText}>
-                    <span className={styles.rowLabel}>
-                      {CATEGORY_LABEL[rule.fromCategory as StateCategory] ?? rule.fromCategory} →{" "}
+                    <span className={styles.rowLabel} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      {CATEGORY_LABEL[rule.fromCategory as StateCategory] ?? rule.fromCategory}
+                      <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span style={VISUALLY_HIDDEN}>to</span>
                       {CATEGORY_LABEL[rule.toCategory as StateCategory] ?? rule.toCategory}
                     </span>
                     {rule.requiredAttribute ? (

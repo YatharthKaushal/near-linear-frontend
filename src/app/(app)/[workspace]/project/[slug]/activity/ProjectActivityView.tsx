@@ -48,11 +48,6 @@ const ABSOLUTE_FORMAT = new Intl.DateTimeFormat("en-US", {
   hour12: false,
 });
 
-/** Emoji icons start with a non-ASCII unit (same heuristic as glyphs). */
-function isEmojiIcon(icon: string | undefined): icon is string {
-  return icon !== undefined && icon !== "" && icon.charCodeAt(0) > 0x7f;
-}
-
 function EntryTime({ iso }: { iso: string }) {
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return null;
@@ -99,7 +94,7 @@ const ActivityEntry = observer(function ActivityEntry({
   return (
     <div className={styles.activityEntry} data-activity-item="true">
       <span className={styles.activityIcon} aria-hidden="true">
-        {isEmojiIcon(project.icon) ? project.icon : projectIconFor(project)}
+        {projectIconFor(project)}
       </span>
       <span className={styles.activityText}>
         <span className={styles.activityStrong}>{actorName}</span> {verb} ·{" "}
@@ -134,7 +129,7 @@ export const ProjectActivityView = observer(function ProjectActivityView({
       {project !== undefined ? (
         <Link className={styles.crumb} href={`${base}/overview`} title={project.name}>
           <span className={styles.crumbProjectIcon} data-type="emoji" aria-hidden="true">
-            {isEmojiIcon(project.icon) ? project.icon : projectIconFor(project)}
+            {projectIconFor(project)}
           </span>
           {project.name}
         </Link>

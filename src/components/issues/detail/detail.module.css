@@ -1,12 +1,12 @@
 /*
- * Issue detail — MASTER_PROMPT.md §10.3 + docs/analysis/
+ * Issue detail - MASTER_PROMPT.md §10.3 + docs/analysis/
  * capture-trendzo-37-research-work.md (CAPTURED values throughout).
  * Grid, rail anatomy, editor tokens, activity and composer geometry all
  * come from the capture; colors route through tokens.css only.
  */
 
 /* ================================================================
- * View container (col grid host) — container queries drive the rail
+ * View container (col grid host) - container queries drive the rail
  * clamp() and column gap (cqw units, CAPTURED formulas).
  * ================================================================ */
 .viewContainer {
@@ -54,7 +54,7 @@
   min-height: 0;
   display: grid;
   /* CAPTURED: 80ch resolves against the 16px browser default (806.25px),
-     not the card's 15px — pinned explicitly so `ch` metrics can't drift. */
+     not the card's 15px - pinned explicitly so `ch` metrics can't drift. */
   grid-template-columns:
     1fr
     minmax(0, 806.25px)
@@ -85,7 +85,7 @@
   position: sticky;
   top: 0;
   align-self: start;
-  padding-top: 51px; /* CAPTURED — clears the floating action strip */
+  padding-top: 51px; /* CAPTURED - clears the floating action strip */
   padding-bottom: 54px;
   display: flex;
   flex-direction: column;
@@ -93,7 +93,7 @@
 }
 
 /* ================================================================
- * Breadcrumbs (header left slot) — 13px; links muted → base on hover
+ * Breadcrumbs (header left slot) - 13px; links muted → base on hover
  * ================================================================ */
 .breadcrumbs {
   display: flex;
@@ -148,7 +148,7 @@
 }
 
 /* ================================================================
- * Title editor — single-line ProseMirror (CAPTURED type ramp)
+ * Title editor - single-line ProseMirror (CAPTURED type ramp)
  * ================================================================ */
 .titleBlock {
   margin-top: 18px;
@@ -171,7 +171,7 @@
 }
 
 /* ================================================================
- * Description editor — multiline ProseMirror (CAPTURED tokens)
+ * Description editor - multiline ProseMirror (CAPTURED tokens)
  * ================================================================ */
 .descriptionEditor :global(.ProseMirror) {
   font-size: var(--editor-font-size);
@@ -276,8 +276,22 @@
 /* ---- placeholders ----
    The whole-doc-empty case keeps the captured "Add description…"; any other
    empty line the cursor sits on advertises the slash menu (finding 13). */
-.titleEditor :global(.ProseMirror p.is-editor-empty:first-child::before),
-.descriptionEditor :global(.ProseMirror p.is-editor-empty:first-child::before),
+/* One selector per rule on purpose: the CSS build folds a selector list into :is(), which can't hold
+   a pseudo-element, and the browser then drops the whole rule. */
+.titleEditor :global(.ProseMirror p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  color: var(--editor-label-faint);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+.descriptionEditor :global(.ProseMirror p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  color: var(--editor-label-faint);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
 .descriptionEditor :global(.ProseMirror p.is-empty::before) {
   content: attr(data-placeholder);
   color: var(--editor-label-faint);
@@ -473,10 +487,106 @@
   }
 }
 
+/* Comments in the feed: the composer's card, flat, with the text at editor size. */
+.commentCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--color-bg-elevated);
+  border: var(--thin-pixel) solid var(--color-border-solid);
+  scroll-margin-top: 80px;
+}
+.commentCard:target {
+  border-color: var(--color-accent);
+}
+
+.commentHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.commentEdited {
+  color: var(--color-text-muted);
+}
+
+/* Client links: who a comment is from, and whether the client can read it. */
+.clientBadge {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--radius-rounded);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+}
+.clientBadge[data-tone="client"] {
+  background: color-mix(in lch, var(--color-green) 16%, transparent);
+  color: var(--color-green);
+}
+.clientBadge[data-tone="shared"] {
+  background: color-mix(in lch, var(--color-accent) 16%, transparent);
+  color: var(--color-accent);
+}
+
+.clientReporter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in lch, var(--color-green) 8%, transparent);
+  border: var(--thin-pixel) solid color-mix(in lch, var(--color-green) 30%, transparent);
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+.clientReporter b {
+  color: var(--color-text-base);
+  font-weight: var(--font-weight-medium);
+}
+
+.commentAction {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  cursor: var(--pointer);
+}
+@media (any-hover: hover) and (any-pointer: fine) {
+  .commentAction:hover {
+    color: var(--color-text-base);
+  }
+}
+
+.commentBody {
+  margin: 0;
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+  letter-spacing: var(--editor-letter-spacing);
+  color: var(--editor-text-color);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.commentEditor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.commentEditor .composerFooter {
+  gap: 6px;
+}
+
 /* ================================================================
  * Comment composer (CAPTURED: elevated card, radius 8, shadow-low)
  * ================================================================ */
 .composer {
+  position: relative;
   margin-top: 24px;
   display: flex;
   flex-direction: column;
@@ -511,7 +621,71 @@
 
 .composerFooter {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 4px;
+}
+
+.composer[data-to-client="true"] {
+  border-color: color-mix(in lch, var(--color-accent) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in lch, var(--color-accent) 30%, transparent), var(--shadow-low);
+}
+
+/* "Internal note" / "Reply to client" switch, left of the composer's buttons. */
+.clientSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  padding: 2px 8px 2px 4px;
+  border-radius: var(--radius-rounded);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  cursor: var(--pointer);
+}
+@media (any-hover: hover) and (any-pointer: fine) {
+  .clientSwitch:hover {
+    background: var(--color-control-hover);
+    color: var(--color-text-base);
+  }
+}
+.clientSwitch[data-on="true"] {
+  color: var(--color-accent);
+}
+.clientSwitchTrack {
+  position: relative;
+  width: 24px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--color-toggle-track);
+  transition: background-color var(--speed-highlightFadeOut) var(--ease-out-quad);
+}
+.clientSwitchTrack::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: lch(100% 0 272);
+  transition: transform var(--speed-highlightFadeOut) var(--ease-out-quad);
+}
+.clientSwitch[data-on="true"] .clientSwitchTrack {
+  background: var(--color-accent);
+}
+.clientSwitch[data-on="true"] .clientSwitchTrack::after {
+  transform: translateX(10px);
+}
+.clientSwitch ~ .composerHint {
+  margin-right: 0;
+}
+
+.composerHint {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 
 .composerSubmit {
@@ -742,7 +916,7 @@
 }
 
 /* ================================================================
- * Reactions (§10.3 — the "Add reaction" control made real)
+ * Reactions (§10.3 - the "Add reaction" control made real)
  * ================================================================ */
 
 .reactionChip {
@@ -773,8 +947,7 @@
 }
 
 .reactionEmoji {
-  font-family: var(--font-emoji);
-  font-size: 13px;
+  display: inline-flex;
   line-height: 1;
 }
 
@@ -835,7 +1008,7 @@
 }
 
 /* ================================================================
- * Sub-issues (§10.3 — progress read-out + child rows)
+ * Sub-issues (§10.3 - progress read-out + child rows)
  * ================================================================ */
 
 .subIssues {
@@ -946,7 +1119,7 @@
 .subIssueAssignee {
   flex: none;
   display: inline-flex;
-  width: 18px;
+  min-width: 18px;
   height: 18px;
 }
 
@@ -1091,4 +1264,22 @@
     padding-bottom: 40px;
     gap: 16px;
   }
+  /* Floating over the stacked body, the strip would sit on top of the title. */
+  .actionStrip {
+    position: static;
+    justify-content: flex-end;
+    padding: 4px 12px 0;
+  }
+}
+
+/* ---- kept from this app: not in the reference UI ---- */
+
+.titleEditor :global(.ProseMirror p.is-editor-empty:first-child::before),
+.descriptionEditor :global(.ProseMirror p.is-editor-empty:first-child::before),
+.descriptionEditor :global(.ProseMirror p.is-empty::before) {
+  content: attr(data-placeholder);
+  color: var(--editor-label-faint);
+  pointer-events: none;
+  float: left;
+  height: 0;
 }

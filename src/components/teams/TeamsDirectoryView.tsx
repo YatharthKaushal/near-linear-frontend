@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * `/:ws/teams` — the workspace teams directory behind the sidebar's
+ * `/:ws/teams` - the workspace teams directory behind the sidebar's
  * More → Teams row (MASTER_PROMPT.md §5 popover, §10.6 team pages).
  *
  * Store-driven and real: every row is a Team row from the pool, the counts
  * are computed from the pool, "Create team" opens the SAME dialog the
  * sidebar's + button uses, and Join/Leave writes `Team.memberIds` through the
- * engine — which is exactly what the sidebar's "Your teams" section renders,
+ * engine - which is exactly what the sidebar's "Your teams" section renders,
  * so leaving a team here removes it from the sidebar instantly.
  */
 
@@ -25,8 +25,9 @@ import type { TeamData } from "@/lib/data/types";
 import { isTeamMember, setTeamMembership } from "@/lib/workspace/teams";
 import { openCreateTeamDialog } from "./CreateTeamDialog";
 import styles from "@/components/workspace/directory.module.css";
+import { useAuth } from "@/lib/auth/AuthContext";
 
-/** "1 issue" / "3 issues" — used in the row's accessible name. */
+/** "1 issue" / "3 issues" - used in the row's accessible name. */
 function countLabel(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
@@ -37,6 +38,7 @@ export const TeamsDirectoryView = observer(function TeamsDirectoryView({
   workspace: string;
 }): JSX.Element {
   const client = useSyncClient();
+  const canManageTeams = useAuth().can("team:manage");
   const store = client.store;
 
   const teams = store
@@ -54,22 +56,27 @@ export const TeamsDirectoryView = observer(function TeamsDirectoryView({
         label: "Team settings",
         href: `/${workspace}/settings/teams/${team.key}`,
       },
-      { type: "separator" },
-      joined
-        ? {
-            label: "Leave team",
-            onSelect: () => {
-              setTeamMembership(client, team, CURRENT_USER_ID, false);
-              showToast(`Left ${team.name}`);
-            },
-          }
-        : {
-            label: "Join team",
-            onSelect: () => {
-              setTeamMembership(client, team, CURRENT_USER_ID, true);
-              showToast(`Joined ${team.name}`);
-            },
-          },
+      // Joining and leaving change the team's member list, which needs "Manage teams".
+      ...(canManageTeams
+        ? ([
+            { type: "separator" },
+            joined
+              ? {
+                  label: "Leave team",
+                  onSelect: () => {
+                    setTeamMembership(client, team, CURRENT_USER_ID, false);
+                    showToast(`Left ${team.name}`);
+                  },
+                }
+              : {
+                  label: "Join team",
+                  onSelect: () => {
+                    setTeamMembership(client, team, CURRENT_USER_ID, true);
+                    showToast(`Joined ${team.name}`);
+                  },
+                },
+          ] as MenuItem[])
+        : []),
     ];
   };
 
@@ -78,9 +85,11 @@ export const TeamsDirectoryView = observer(function TeamsDirectoryView({
       <Header
         title="Teams"
         right={
-          <Button variant="primary" size={28} onClick={openCreateTeamDialog}>
-            Create team
-          </Button>
+          canManageTeams ? (
+            <Button variant="primary" size={28} onClick={openCreateTeamDialog}>
+              Create team
+            </Button>
+          ) : undefined
         }
       />
 
@@ -112,7 +121,7 @@ export const TeamsDirectoryView = observer(function TeamsDirectoryView({
                 <Link
                   href={`/${workspace}/team/${team.key}/all`}
                   className={styles.rowLink}
-                  aria-label={`${team.name} (${team.key}) — ${countLabel(memberCount(team), "member")}, ${countLabel(store.issuesForTeam(team.id).length, "issue")}`}
+                  aria-label={`${team.name} (${team.key}), ${countLabel(memberCount(team), "member")}, ${countLabel(store.issuesForTeam(team.id).length, "issue")}`}
                 >
                   <span className={styles.cellMain}>
                     <span className={styles.teamIcon}>

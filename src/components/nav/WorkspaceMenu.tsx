@@ -8,7 +8,7 @@
  *   click the workspace name (top-left) → identity header (workspace + the
  *   account email that identifies the user across every workspace) → Settings ·
  *   Invite people · Switch workspace ▸ (current workspace with a check, then
- *   "Create or join a workspace") → Download desktop app · Log out.
+ *   "Create or join a workspace") → Log out.
  *
  * Keyboard: `O then W` opens it (research §1 "O then W switches workspaces"),
  * registered as "workspace.switch" in the central registry (§12) so the `?`
@@ -36,7 +36,6 @@ import { openInviteDialog } from "@/components/members/InvitePeopleDialog";
 import { useStore, useSyncClient } from "@/lib/data/DataProvider";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { formatKeys, useShortcut } from "@/lib/keyboard";
-import { showToast } from "@/lib/toast";
 import {
   useKnownWorkspaces,
   workspaceDisplay,
@@ -76,15 +75,6 @@ function GlyphCheck(): JSX.Element {
   );
 }
 
-/**
- * Placeholder for destinations that land in a later phase (auth §17, billing,
- * desktop builds). Answering with a toast keeps the menu honest instead of
- * pretending the row is dead.
- */
-function todo(label: string): void {
-  showToast(`${label} — not implemented yet`);
-}
-
 export const WorkspaceMenu = observer(function WorkspaceMenu({
   trigger,
 }: {
@@ -95,7 +85,7 @@ export const WorkspaceMenu = observer(function WorkspaceMenu({
   const client = useSyncClient();
   const router = useRouter();
   const { workspace } = useParams<{ workspace: string }>();
-  const { logout } = useAuth();
+  const { logout, can } = useAuth();
 
   /**
    * Log out for real: POST /auth/logout (revokes this session server-side —
@@ -181,14 +171,17 @@ export const WorkspaceMenu = observer(function WorkspaceMenu({
             </Link>
           </DropdownMenu.Item>
 
-          <DropdownMenu.Item
-            className={styles.item}
-            // rAF: let the menu's close-auto-focus run before the dialog traps
-            // focus (the same ordering the help menu uses).
-            onSelect={() => window.requestAnimationFrame(() => openInviteDialog())}
-          >
-            <span className={styles.label}>Invite people</span>
-          </DropdownMenu.Item>
+          {/* Offered only to someone the server lets send invites (the Members page uses the same check). */}
+          {can("admin:invites:manage") ? (
+            <DropdownMenu.Item
+              className={styles.item}
+              // rAF: let the menu's close-auto-focus run before the dialog traps
+              // focus (the same ordering the help menu uses).
+              onSelect={() => window.requestAnimationFrame(() => openInviteDialog())}
+            >
+              <span className={styles.label}>Invite people</span>
+            </DropdownMenu.Item>
+          ) : null}
 
           <DropdownMenu.Sub>
             <DropdownMenu.SubTrigger className={styles.item}>
@@ -262,12 +255,6 @@ export const WorkspaceMenu = observer(function WorkspaceMenu({
 
           <DropdownMenu.Separator className={styles.separator} />
 
-          <DropdownMenu.Item
-            className={styles.item}
-            onSelect={() => todo("Download desktop app")}
-          >
-            <span className={styles.label}>Download desktop app</span>
-          </DropdownMenu.Item>
           <DropdownMenu.Item className={styles.item} onSelect={logOut}>
             <span className={styles.label}>Log out</span>
           </DropdownMenu.Item>

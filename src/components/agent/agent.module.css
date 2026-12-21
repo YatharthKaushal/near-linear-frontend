@@ -1,5 +1,5 @@
 /*
- * Agent chat surface — MASTER_PROMPT.md §10.8, docs/analysis/capture-new-chat.md
+ * Agent chat surface - MASTER_PROMPT.md §10.8, docs/analysis/capture-new-chat.md
  * §6 (geometry CAPTURED: 712px column, padding-inline 24, margin-bottom 8vh,
  * composer r10/p12/bg lch(7.32% .85 272), editor 48px → min(288px,60vh)).
  */
@@ -201,6 +201,16 @@
   background: var(--color-hover-bg);
   color: var(--color-text-base);
 }
+/* The same row as a button, for records that open in the panel rather than on a page. */
+.actionButton {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-mini);
+  text-align: left;
+  cursor: pointer;
+}
 .actionIcon {
   flex: none;
   color: var(--color-accent);
@@ -218,6 +228,101 @@
   flex: none;
   font-size: var(--font-size-micro);
   color: var(--color-text-faint);
+}
+
+/* ---------- server agent: steps, confirmations ---------- */
+.thinking {
+  color: var(--color-text-faint);
+}
+.steps {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.step {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--font-size-mini);
+  color: var(--color-text-muted);
+}
+.stepDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+  background: var(--color-green);
+}
+.step[data-status="running"] .stepDot {
+  background: var(--color-accent);
+  animation: agentStepPulse 1s ease-in-out infinite;
+}
+.step[data-status="error"] .stepDot {
+  background: var(--color-red);
+}
+.stepLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stepDetail {
+  display: block;
+  color: var(--color-red-text);
+  font-size: var(--font-size-micro);
+}
+@keyframes agentStepPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step[data-status="running"] .stepDot {
+    animation: none;
+  }
+}
+.stepsDone {
+  margin-bottom: 8px;
+  font-size: var(--font-size-mini);
+  color: var(--color-text-faint);
+}
+.stepsDone > summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.stepsDone > .steps {
+  margin: 6px 0 0 2px;
+}
+.confirm {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border-radius: var(--radius-row);
+  background: var(--color-bg-surface);
+  box-shadow: 0 0 0 var(--thin-pixel) var(--color-border-thin);
+}
+.confirm[data-status="pending"] {
+  box-shadow: 0 0 0 var(--thin-pixel) var(--color-accent);
+}
+.confirmText {
+  margin: 0;
+  padding: 0 6px;
+  font-size: var(--font-size-mini);
+  color: var(--color-text-base);
+  overflow-wrap: anywhere;
+}
+.confirm:not([data-status="pending"]) .confirmText {
+  color: var(--color-text-muted);
+}
+.confirmButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 6px 0;
 }
 
 /* ---------- examples row (video-timeline-1 f0012–f0013) ---------- */
@@ -240,7 +345,7 @@
 }
 .examplesCards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .exampleCard {
@@ -297,7 +402,7 @@
   pointer-events: none;
   mask-image: linear-gradient(#000 0%, transparent 60%);
   -webkit-mask-image: linear-gradient(#000 0%, transparent 60%);
-  /* CAPTURED stroke — no semantic token sits this deep in the ladder. */
+  /* CAPTURED stroke - no semantic token sits this deep in the ladder. */
   color: lch(9.84% 1.48 272 / 1);
 }
 .watermarkSvg {
@@ -316,7 +421,7 @@
   padding: 12px; /* CAPTURED */
   border-radius: var(--radius-card); /* 10px CAPTURED */
   background: var(--color-bg-shade); /* lch(7.32% .85 272) CAPTURED */
-  /* CAPTURED: no ring at rest — the focus ring lives on [data-focused] */
+  /* CAPTURED: no ring at rest - the focus ring lives on [data-focused] */
   cursor: text;
 }
 .composer[data-focused="true"] {

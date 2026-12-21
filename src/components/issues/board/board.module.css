@@ -1,108 +1,19 @@
 /*
- * Board / kanban view — MASTER_PROMPT.md §15 (CAPTURED) + video-timeline-2
- * findings 9–13. Shared by Board / Column / Card / HiddenColumns.
+ * Issue board cards - MASTER_PROMPT.md §15 (CAPTURED) + video-timeline-2
+ * findings 9–13. The board, its columns, the quick-add pill and the hidden
+ * columns rail are the shared board's (ui/kanban.module.css); this file styles
+ * the issue cards drawn on it (Card.tsx, and MyIssueCard on cross-team boards).
  *
  * Tokens only. Hover idiom (§2.4/§6.1): instant in (0s), .15s fade out,
- * gated on any-hover/any-pointer. Cursor stays the default arrow everywhere —
- * grab/grabbing appears only on the DragOverlay while a drag is live.
+ * gated on any-hover/any-pointer.
  */
 
-/* ---------- board container ---------- */
-.board {
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-  height: 100%;
-  padding: 16px 24px;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-/* ---------- column ---------- */
-.column {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  width: 348px;
+/* Sized host for a full-pane board (Board.tsx). */
+.boardHost {
+  flex: 1 1 auto;
   min-height: 0;
-  /* column bg transparent — cards carry the surface (§15) */
-}
-
-.columnHeader {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 4px 0 8px;
-  margin-bottom: 8px;
-}
-
-.columnIcon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-}
-
-.columnName {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: var(--font-size-small); /* 13px */
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-base);
-}
-
-.columnCount {
-  flex: none;
-  font-size: var(--font-size-small); /* 13px */
-  font-weight: var(--font-weight-normal);
-  color: var(--color-text-muted);
-}
-
-.columnActions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto; /* spacer */
-}
-
-/* Hover-revealed header controls: present in DOM at opacity 0 (§6.1);
-   kept visible while their menu is open (§6.2) or focused. */
-.columnAction {
-  opacity: 0;
-  transition: opacity var(--speed-highlightFadeOut) var(--ease-out-quad);
-}
-.columnAction:focus-visible,
-.columnAction[data-menu-open="true"] {
-  opacity: 1;
-}
-@media (any-hover: hover) and (any-pointer: fine) {
-  .column:hover .columnAction {
-    opacity: 1;
-    transition-duration: var(--speed-highlightFadeIn);
-  }
-}
-
-/* ---------- column body (droppable + per-column scroll area) ---------- */
-.columnBody {
-  flex: 1;
-  min-height: 40px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-bottom: 8px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  border-radius: var(--radius-row);
-  transition: background-color var(--speed-highlightFadeOut) var(--ease-out-quad);
-}
-
-/* Valid drop-target column highlights subtly while a drag is live (§15). */
-.columnBody[data-drop-target="true"] {
-  background: var(--color-hover-bg);
-  transition-duration: var(--speed-highlightFadeIn);
 }
 
 /* ---------- card ---------- */
@@ -128,24 +39,18 @@
   }
 }
 
-/* Origin card while its copy floats: dim placeholder keeps column height
-   (CAPTURED — finding 11). */
-.cardDragging {
-  opacity: 0.4;
-}
-
 .cardId {
   display: flex;
   align-items: center;
   gap: 2px;
   margin-bottom: 4px;
-  padding-right: 26px; /* room for the absolute assignee slot */
+  padding-right: 34px; /* room for the absolute assignee slot (up to two stacked avatars) */
   font-size: var(--font-size-mini); /* 12px */
   line-height: 16px;
   color: var(--color-text-muted);
 }
 
-/* Hover-revealed ⋯ actions stub (CAPTURED — finding 10). Present in the DOM
+/* Hover-revealed ⋯ actions stub (CAPTURED - finding 10). Present in the DOM
    with opacity 0 so revealing it never shifts the card (§6.1). */
 .cardMore {
   flex: none;
@@ -204,7 +109,7 @@
 
 /* Property chip row between the title and the footer (§15 card anatomy:
    enabled display properties). Chip internals live in propertychips.module.css;
-   this class only places the row — it wraps with the shared 4px row gap. */
+   this class only places the row - it wraps with the shared 4px row gap. */
 .cardChips {
   margin-top: 8px;
 }
@@ -233,9 +138,119 @@
   border: 1px dashed var(--color-border-hover);
 }
 
-/* ---------- quick-add pill (CAPTURED — finding 10) ----------
-   Full-width, + centered, below the last card; solid subtle bg,
-   opacity 0 until the column is hovered. */
+/* Extra elevation + slight scale on the floating copy (§15). */
+.cardLifted {
+  box-shadow: var(--shadow-medium);
+  transform: scale(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .cardMore {
+    transition: none;
+  }
+}
+
+/* Sized parent for the "no statuses" empty state (EmptyState centers itself). */
+.boardEmpty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- kept from this app: not in the reference UI ---- */
+
+.board {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  height: 100%;
+  padding: 16px 24px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.column {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 348px;
+  min-height: 0;
+  /* column bg transparent — cards carry the surface (§15) */
+}
+
+.columnHeader {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 4px 0 8px;
+  margin-bottom: 8px;
+}
+
+.columnIcon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.columnName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-small); /* 13px */
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-base);
+}
+
+.columnCount {
+  flex: none;
+  font-size: var(--font-size-small); /* 13px */
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-muted);
+}
+
+.columnActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto; /* spacer */
+}
+
+.columnAction {
+  opacity: 0;
+  transition: opacity var(--speed-highlightFadeOut) var(--ease-out-quad);
+}
+
+.columnAction:focus-visible,
+.columnAction[data-menu-open="true"] {
+  opacity: 1;
+}
+
+.columnBody {
+  flex: 1;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: var(--radius-row);
+  transition: background-color var(--speed-highlightFadeOut) var(--ease-out-quad);
+}
+
+.columnBody[data-drop-target="true"] {
+  background: var(--color-hover-bg);
+  transition-duration: var(--speed-highlightFadeIn);
+}
+
+.cardDragging {
+  opacity: 0.4;
+}
+
 .quickAdd {
   flex: none;
   width: 100%;
@@ -252,32 +267,15 @@
     opacity var(--speed-highlightFadeOut) var(--ease-out-quad),
     background-color var(--speed-highlightFadeOut) var(--ease-out-quad);
 }
+
 .quickAdd:focus-visible {
   opacity: 1;
 }
-@media (any-hover: hover) and (any-pointer: fine) {
-  .column:hover .quickAdd {
-    opacity: 1;
-    transition-duration: var(--speed-highlightFadeIn);
-  }
-  .quickAdd:hover {
-    background: var(--color-hover-bg);
-    transition-duration: var(--speed-highlightFadeIn);
-  }
-}
 
-/* ---------- drag overlay (floating copy under the cursor) ---------- */
 .overlay {
   cursor: grabbing;
 }
 
-/* Extra elevation + slight scale on the floating copy (§15). */
-.cardLifted {
-  box-shadow: var(--shadow-medium);
-  transform: scale(1.02);
-}
-
-/* ---------- hidden columns rail (CAPTURED — finding 9) ---------- */
 .hiddenRail {
   flex: none;
   align-self: flex-start;
@@ -310,13 +308,7 @@
   color: var(--color-text-base);
   transition: background-color var(--speed-highlightFadeOut) var(--ease-out-quad);
 }
-@media (any-hover: hover) and (any-pointer: fine) {
-  .hiddenRow:hover {
-    background: var(--color-hover-bg);
-    transition-duration: var(--speed-highlightFadeIn);
-  }
-}
-/* Droppable target highlight while a card is dragged over the row. */
+
 .hiddenRow[data-drop-over="true"] {
   background: var(--color-selected-bg);
   transition-duration: var(--speed-highlightFadeIn);
@@ -341,8 +333,6 @@
   color: var(--color-text-muted);
 }
 
-/* Hover-revealed "Show column" — present in the DOM at opacity 0 so the
-   row never reflows when it appears (§6.1). */
 .hiddenRowShow {
   flex: none;
   height: 22px;
@@ -359,36 +349,7 @@
     background-color var(--speed-highlightFadeOut) var(--ease-out-quad),
     color var(--speed-highlightFadeOut) var(--ease-out-quad);
 }
+
 .hiddenRowShow:focus-visible {
   opacity: 1;
-}
-@media (any-hover: hover) and (any-pointer: fine) {
-  .hiddenRow:hover .hiddenRowShow {
-    opacity: 1;
-    transition-duration: var(--speed-highlightFadeIn);
-  }
-  .hiddenRowShow:hover {
-    background: var(--color-control-selected);
-    color: var(--color-text-base);
-    transition-duration: var(--speed-highlightFadeIn);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .columnAction,
-  .columnBody,
-  .card,
-  .cardMore,
-  .quickAdd,
-  .hiddenRow,
-  .hiddenRowShow {
-    transition: none;
-  }
-}
-
-/* Sized parent for the "no statuses" empty state (EmptyState centers itself). */
-.boardEmpty {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
 }

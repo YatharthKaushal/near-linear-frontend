@@ -2,7 +2,7 @@
  * Inbox split view + welcome document.
  * Geometry CAPTURED from docs/analysis/capture-welcome-to-linear.md
  * (§1 frame numbers, §6 component anatomy, §10 type ramp) and
- * MASTER_PROMPT.md §10.4. Tokens only — no literal colors.
+ * MASTER_PROMPT.md §10.4. Tokens only - no literal colors.
  */
 
 /* ================================================================
@@ -294,6 +294,35 @@
   color: var(--color-text-base);
 }
 
+/* The comment a comment notification is about, quoted in the reading pane. */
+.commentQuote {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 8px;
+  border-left: 2px solid var(--color-border-hover);
+  background: var(--color-bg-elevated);
+}
+.commentQuoteText {
+  margin: 0;
+  font-size: var(--font-size-regular);
+  line-height: 1.5;
+  color: var(--color-text-base);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.commentQuoteLink {
+  align-self: flex-start;
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+.commentQuoteLink:hover {
+  color: var(--color-text-base);
+  text-decoration: underline;
+}
+
 /* ================================================================
  * Welcome document (read-only rich text)
  * ================================================================ */
@@ -346,39 +375,6 @@
   margin-top: var(--doc-block-spacing);
 }
 
-.docHeading {
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-title);
-}
-.docBody > .docHeading {
-  margin-top: calc(var(--doc-block-spacing) * 2);
-}
-
-.docList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.docListItem {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.docLink {
-  color: var(--color-link);
-  align-self: flex-start;
-  text-align: left;
-  padding: 0;
-}
-.docLink:hover {
-  text-decoration: underline;
-}
-.docLinkDesc {
-  color: var(--color-text-muted);
-}
-
 .docCode {
   font-family: var(--font-monospace);
   font-size: 0.875em;
@@ -395,144 +391,7 @@
 }
 
 /* ================================================================
- * Media player placeholder (capture §6 "Orbiter" anatomy)
- * ================================================================ */
-
-.player {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--editor-block-radius);
-  overflow: hidden;
-  background: var(--color-bg-shade);
-  box-shadow: 0 0 0 var(--thin-pixel) var(--color-border-thin);
-}
-
-.playerStage {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-.playerPoster {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    120% 90% at 50% 35%,
-    var(--color-bg-focus) 0%,
-    var(--color-bg-sub) 100%
-  );
-}
-.playerBigPlay {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-rounded);
-  background: color-mix(in srgb, var(--color-bg-sub) 70%, transparent);
-  box-shadow: 0 0 0 var(--thin-pixel) var(--color-border-hover);
-  color: var(--color-text-title);
-  --icon-replacement-color: var(--color-text-title);
-  transition: background-color var(--speed-highlightFadeOut)
-    var(--ease-out-quad);
-}
-.playerBigPlay:hover {
-  background: color-mix(in srgb, var(--color-bg-sub) 90%, transparent);
-}
-
-/* control bar */
-.playerBar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding-inline: 8px;
-  background: color-mix(in srgb, var(--color-bg-sub) 82%, transparent);
-  backdrop-filter: blur(8px);
-}
-
-.playerBtn {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-rounded);
-  color: var(--color-text-title);
-  --icon-replacement-color: var(--color-text-title);
-  transition: background-color var(--speed-highlightFadeOut)
-    var(--ease-out-quad);
-}
-.playerBtn:hover {
-  background: var(--color-control-hover);
-}
-.playerBtn[aria-disabled="true"] {
-  opacity: 0.7;
-}
-
-.playerTime {
-  flex: none;
-  min-width: 36px;
-  font-size: var(--font-size-micro);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-title);
-}
-
-/* seek slider: buffered + played range bars driven by custom properties */
-.playerSeek {
-  position: relative;
-  flex: 1;
-  min-width: 40px;
-  height: 4px;
-  border-radius: var(--radius-rounded);
-  background: color-mix(in srgb, var(--color-text-title) 18%, transparent);
-}
-.playerRange {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--media-player-range-start, 0%);
-  right: calc(100% - var(--media-player-range-end, 0%));
-  border-radius: inherit;
-}
-.playerRange[data-type="buffered"] {
-  background: color-mix(in srgb, var(--color-text-title) 32%, transparent);
-}
-.playerRange[data-type="played"] {
-  background: var(--color-accent);
-}
-.playerThumb {
-  position: absolute;
-  top: 50%;
-  left: var(--media-player-thumb-start, 0%);
-  width: 10px;
-  height: 10px;
-  margin-top: -5px;
-  margin-left: -5px;
-  border-radius: 50%;
-  background: var(--color-text-title);
-}
-
-.playerRate {
-  flex: none;
-  height: 22px;
-  padding-inline: 4px;
-  border-radius: var(--control-border-radius);
-  font-size: var(--font-size-micro);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-title);
-  background: transparent;
-}
-.playerRate:disabled {
-  opacity: 0.7;
-}
-
-/* ================================================================
- * Quick filter (§11.2 Cmd/Ctrl+F) — a temporary bar under the header
+ * Quick filter (§11.2 Cmd/Ctrl+F) - a temporary bar under the header
  * ================================================================ */
 .quickFilter {
   flex: none;
@@ -684,9 +543,195 @@
   }
 }
 
-/* ================================================================
- * Welcome-document resource dialog (§10.4)
- * ================================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .quickFilterClose,
+  .filterRow,
+  .linkButton {
+    transition: none;
+  }
+}
+
+/* ---- kept from this app: not in the reference UI ---- */
+
+.docHeading {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-title);
+}
+
+.docBody > .docHeading {
+  margin-top: calc(var(--doc-block-spacing) * 2);
+}
+
+.docList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.docListItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.docLink {
+  color: var(--color-link);
+  align-self: flex-start;
+  text-align: left;
+  padding: 0;
+}
+
+.docLink:hover {
+  text-decoration: underline;
+}
+
+.docLinkDesc {
+  color: var(--color-text-muted);
+}
+
+.player {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--editor-block-radius);
+  overflow: hidden;
+  background: var(--color-bg-shade);
+  box-shadow: 0 0 0 var(--thin-pixel) var(--color-border-thin);
+}
+
+.playerStage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.playerPoster {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120% 90% at 50% 35%,
+    var(--color-bg-focus) 0%,
+    var(--color-bg-sub) 100%
+  );
+}
+
+.playerBigPlay {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-rounded);
+  background: color-mix(in srgb, var(--color-bg-sub) 70%, transparent);
+  box-shadow: 0 0 0 var(--thin-pixel) var(--color-border-hover);
+  color: var(--color-text-title);
+  --icon-replacement-color: var(--color-text-title);
+  transition: background-color var(--speed-highlightFadeOut)
+    var(--ease-out-quad);
+}
+
+.playerBigPlay:hover {
+  background: color-mix(in srgb, var(--color-bg-sub) 90%, transparent);
+}
+
+.playerBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding-inline: 8px;
+  background: color-mix(in srgb, var(--color-bg-sub) 82%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.playerBtn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-rounded);
+  color: var(--color-text-title);
+  --icon-replacement-color: var(--color-text-title);
+  transition: background-color var(--speed-highlightFadeOut)
+    var(--ease-out-quad);
+}
+
+.playerBtn:hover {
+  background: var(--color-control-hover);
+}
+
+.playerBtn[aria-disabled="true"] {
+  opacity: 0.7;
+}
+
+.playerTime {
+  flex: none;
+  min-width: 36px;
+  font-size: var(--font-size-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-title);
+}
+
+.playerSeek {
+  position: relative;
+  flex: 1;
+  min-width: 40px;
+  height: 4px;
+  border-radius: var(--radius-rounded);
+  background: color-mix(in srgb, var(--color-text-title) 18%, transparent);
+}
+
+.playerRange {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--media-player-range-start, 0%);
+  right: calc(100% - var(--media-player-range-end, 0%));
+  border-radius: inherit;
+}
+
+.playerRange[data-type="buffered"] {
+  background: color-mix(in srgb, var(--color-text-title) 32%, transparent);
+}
+
+.playerRange[data-type="played"] {
+  background: var(--color-accent);
+}
+
+.playerThumb {
+  position: absolute;
+  top: 50%;
+  left: var(--media-player-thumb-start, 0%);
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--color-text-title);
+}
+
+.playerRate {
+  flex: none;
+  height: 22px;
+  padding-inline: 4px;
+  border-radius: var(--control-border-radius);
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-title);
+  background: transparent;
+}
+
+.playerRate:disabled {
+  opacity: 0.7;
+}
+
 .resourceDialog {
   display: flex;
   flex-direction: column;
@@ -729,12 +774,4 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .quickFilterClose,
-  .filterRow,
-  .linkButton {
-    transition: none;
-  }
 }

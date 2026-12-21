@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Issue reactions — the "Add reaction" control captured under the description
+ * Issue reactions - the "Add reaction" control captured under the description
  * (capture-trendzo-37-research-work.md §4) made real.
  *
  * The button opens a small anchored picker of the twelve reactions people
  * actually reach for; picking one appends the current user to that emoji's
- * bucket on `IssueData.reactions` (optimistic, §6.8). Existing buckets render
- * as chips ahead of the button: emoji + count, active while the current user
+ * bucket on `IssueData.reactions` (stored as emoji, shown as Lucide icons) (optimistic, §6.8). Existing buckets render
+ * as chips ahead of the button: icon + count, active while the current user
  * is in the bucket, and clicking one toggles membership. A bucket that loses
  * its last member is dropped rather than left at zero.
  */
@@ -19,24 +19,9 @@ import { useSyncClient } from "@/lib/data/DataProvider";
 import type { IssueData, ReactionData } from "@/lib/data/types";
 import { IconButton } from "@/components/ui/Button";
 import { Icon } from "@/components/icons/Icon";
+import { REACTIONS, reactionChoice } from "@/components/icons/lucide";
 import { CURRENT_USER_ID } from "./constants";
 import styles from "./detail.module.css";
-
-/** The twelve common reactions offered by the picker. */
-const EMOJI_CHOICES = [
-  "👍",
-  "👎",
-  "😄",
-  "🎉",
-  "😕",
-  "❤️",
-  "🚀",
-  "👀",
-  "🙌",
-  "🔥",
-  "💯",
-  "✅",
-] as const;
 
 /** Plain (non-observable) copy of the stored buckets. */
 function currentBuckets(issue: IssueData): ReactionData[] {
@@ -88,13 +73,13 @@ export const Reactions = observer(function Reactions({
             className={styles.reactionChip}
             data-active={mine ? "true" : undefined}
             aria-pressed={mine}
-            aria-label={`${bucket.emoji} ${bucket.userIds.length} ${
-              mine ? "— remove your reaction" : "— add your reaction"
+            aria-label={`${reactionChoice(bucket.emoji).label}, ${bucket.userIds.length}: ${
+              mine ? "remove your reaction" : "add your reaction"
             }`}
             onClick={() => toggle(bucket.emoji)}
           >
             <span className={styles.reactionEmoji} aria-hidden="true">
-              {bucket.emoji}
+              <ReactionGlyph emoji={bucket.emoji} size={13} />
             </span>
             <span className={styles.reactionCount}>{bucket.userIds.length}</span>
           </button>
@@ -120,26 +105,28 @@ export const Reactions = observer(function Reactions({
             collisionPadding={8}
           >
             <div className={styles.emojiGrid} role="menu" aria-label="Add reaction">
-              {EMOJI_CHOICES.map((emoji) => {
+              {REACTIONS.map((reaction) => {
                 const mine =
                   buckets
-                    .find((bucket) => bucket.emoji === emoji)
+                    .find((bucket) => reactionChoice(bucket.emoji).key === reaction.key)
                     ?.userIds.includes(CURRENT_USER_ID) === true;
+                const Glyph = reaction.icon;
                 return (
                   <button
-                    key={emoji}
+                    key={reaction.key}
                     type="button"
                     role="menuitemcheckbox"
                     aria-checked={mine}
-                    aria-label={emoji}
+                    aria-label={reaction.label}
+                    title={reaction.label}
                     className={styles.emojiOption}
                     data-active={mine ? "true" : undefined}
                     onClick={() => {
-                      toggle(emoji);
+                      toggle(reaction.emoji);
                       setOpen(false); // §6.8 close-then-sync
                     }}
                   >
-                    {emoji}
+                    <Glyph size={16} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 );
               })}
@@ -150,3 +137,8 @@ export const Reactions = observer(function Reactions({
     </>
   );
 });
+
+function ReactionGlyph({ emoji, size }: { emoji: string; size: number }) {
+  const Glyph = reactionChoice(emoji).icon;
+  return <Glyph size={size} strokeWidth={1.75} />;
+}

@@ -1,21 +1,39 @@
 /**
- * Settings information architecture — the exact captured groups and order
- * (docs/analysis/capture-preferences.md §3 + §4, MASTER_PROMPT §10.9).
- * Route shapes come from the captured route map:
+ * Settings navigation: the groups and pages in the settings sidebar. Only pages that save real data
+ * are listed; the pages that are still placeholders (issue templates, SLAs, initiatives, ...) keep
+ * their URLs but are not offered here until they do something.
+ * Route shapes:
  *   /:workspace/settings/account/:page
  *   /:workspace/settings/:page
  *   /:workspace/settings/teams/:teamKey
  */
 
-import type { GlyphName } from "./glyphs";
+import type { LucideIcon } from "lucide-react";
+import {
+  Bell,
+  Bot,
+  KeyRound,
+  Plug,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Tag,
+  UserRound,
+  Workflow,
+  CircleDot,
+  Link2,
+} from "lucide-react";
 
 export interface SettingsNavItem {
   /** Path suffix after `/{workspace}/settings/`. */
   path: string;
   label: string;
-  glyph: GlyphName;
-  /** Phase 11, task 10 — client-side visibility gate; the server-side authorize() check is what actually matters. */
-  requires?: string;
+  icon: LucideIcon;
+  /**
+   * An attribute the viewer needs to see the entry; with a list, any one of them. A client-side
+   * convenience only: the server's authorize() checks are what actually protect each page.
+   */
+  requires?: string | string[];
 }
 
 export interface SettingsNavGroup {
@@ -27,58 +45,38 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
   {
     title: "Personal",
     items: [
-      { path: "account/preferences", label: "Preferences", glyph: "preferences" },
-      { path: "account/profile", label: "Profile", glyph: "profile" },
-      { path: "account/notifications", label: "Notifications", glyph: "notifications" },
-      { path: "account/code-and-reviews", label: "Code & reviews", glyph: "code" },
-      { path: "mcp", label: "MCP", glyph: "integration" },
-      { path: "account/security", label: "Security & access", glyph: "security" },
-      { path: "account/connections", label: "Connected accounts", glyph: "connections" },
-      { path: "account/agents", label: "Agent personalization", glyph: "agentPersonal" },
+      { path: "account/preferences", label: "Preferences", icon: SlidersHorizontal },
+      { path: "account/profile", label: "Profile", icon: UserRound },
+      { path: "account/notifications", label: "Notifications", icon: Bell },
+      { path: "account/security", label: "Security & access", icon: ShieldCheck },
+      { path: "account/connections", label: "Connected accounts", icon: Link2 },
+      { path: "mcp", label: "MCP", icon: Bot },
+      { path: "account/agents", label: "Agent personalization", icon: Sparkles },
     ],
   },
   {
-    title: "Issues",
+    title: "Workspace",
     items: [
-      { path: "issue-labels", label: "Labels", glyph: "label" },
-      { path: "issue-templates", label: "Templates", glyph: "template" },
-      { path: "sla", label: "SLAs", glyph: "sla" },
-    ],
-  },
-  {
-    title: "Projects",
-    items: [
-      { path: "project-labels", label: "Labels", glyph: "label" },
-      { path: "project-templates", label: "Templates", glyph: "template" },
-      { path: "project-statuses", label: "Statuses", glyph: "status" },
-      { path: "project-updates", label: "Updates", glyph: "updates" },
-    ],
-  },
-  {
-    title: "Features",
-    items: [
-      { path: "ai", label: "AI & Agents", glyph: "ai" },
-      { path: "initiatives", label: "Initiatives", glyph: "initiative" },
-      { path: "documents", label: "Documents", glyph: "document" },
-      { path: "customer-requests", label: "Customer requests", glyph: "customer" },
-      { path: "releases", label: "Releases", glyph: "release" },
-      { path: "pulse", label: "Pulse", glyph: "pulse" },
-      { path: "asks", label: "Asks", glyph: "ask" },
-      { path: "emojis", label: "Emojis", glyph: "emoji" },
-      { path: "integrations", label: "Integrations", glyph: "integration" },
+      { path: "issue-labels", label: "Issue labels", icon: Tag },
+      { path: "project-statuses", label: "Project statuses", icon: CircleDot },
+      { path: "integrations", label: "Integrations", icon: Plug },
     ],
   },
   {
     title: "Admin",
     items: [
-      { path: "admin/roles", label: "Roles & Permissions", glyph: "security", requires: "admin:roles:manage" },
-      { path: "admin/workflow-rules", label: "Workflow Rules", glyph: "status", requires: "admin:roles:manage" },
+      { path: "admin/roles", label: "Roles & permissions", icon: KeyRound, requires: "admin:roles:manage" },
+      { path: "admin/workflow-rules", label: "Workflow rules", icon: Workflow, requires: "admin:roles:manage" },
     ],
   },
 ];
 
 export function settingsHref(workspace: string, path: string): string {
   return `/${workspace}/settings/${path}`;
+}
+
+export function navItemHref(workspace: string, item: SettingsNavItem): string {
+  return settingsHref(workspace, item.path);
 }
 
 /** "Back to app" target (CAPTURED: /:workspace/my-issues/assigned). */

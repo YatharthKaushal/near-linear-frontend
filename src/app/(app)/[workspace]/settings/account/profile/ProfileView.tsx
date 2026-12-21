@@ -16,6 +16,7 @@ import {
 import { useStore, useSyncClient } from "@/lib/data/DataProvider";
 import { CURRENT_USER_ID } from "@/lib/issues/viewPrefs";
 import { fileToAvatarDataUrl, initialsFor } from "@/lib/auth/profile";
+import { showToast } from "@/lib/toast";
 import styles from "@/components/settings/settings.module.css";
 
 /**
@@ -79,7 +80,7 @@ export const ProfileView = observer(function ProfileView() {
               <span className={styles.rowText}>
                 <span className={styles.rowLabel}>Profile picture</span>
                 <span className={styles.rowDescription}>
-                  Square images work best — uploads are cropped to 128×128.
+                  Square images work best. Uploads are cropped to 128 by 128 pixels.
                 </span>
               </span>
               <span className={styles.rowControl}>
@@ -120,7 +121,7 @@ export const ProfileView = observer(function ProfileView() {
 
             <SettingsRow
               label="Full name"
-              description="Shown wherever display names are set to full names"
+              description="Your name as colleagues see it"
               labelFor="profile-name"
               control={
                 <Input
@@ -140,7 +141,7 @@ export const ProfileView = observer(function ProfileView() {
 
             <SettingsRow
               label="Username"
-              description="Used for @-mentions and your profile URL"
+              description="Shown across the app and used for @-mentions"
               labelFor="profile-username"
               control={
                 <Input
@@ -160,7 +161,7 @@ export const ProfileView = observer(function ProfileView() {
 
             <SettingsRow
               label="Title"
-              description="Your role, shown on your profile"
+              description="Your role at the company"
               labelFor="profile-title"
               control={
                 <Input
@@ -183,37 +184,19 @@ export const ProfileView = observer(function ProfileView() {
           </SettingsCard>
         </SettingsSection>
 
-        <SettingsSection
-          id="account"
-          title="Account"
-          description="Your email is the identity shared by every workspace you belong to."
-        >
+        <SettingsSection id="account" title="Account">
           <SettingsCard>
             <SettingsRow
               label="Email"
-              description="Changing it requires confirmation from both the old and new address"
+              description="The address you sign in with. An admin can help if it needs to change."
               control={
-                <>
-                  <Input
-                    inputSize="sm"
-                    className={styles.rowInput}
-                    value={user?.email ?? ""}
-                    readOnly
-                    aria-label="Email address"
-                  />
-                  <Button variant="secondary" size={32} disabled>
-                    Change
-                  </Button>
-                </>
-              }
-            />
-            <SettingsRow
-              label="Leave workspace"
-              description="Removes you from every team in this workspace"
-              control={
-                <Button variant="secondary" size={32} disabled>
-                  Leave
-                </Button>
+                <Input
+                  inputSize="sm"
+                  className={styles.rowInput}
+                  value={user?.email ?? ""}
+                  readOnly
+                  aria-label="Email address"
+                />
               }
             />
           </SettingsCard>

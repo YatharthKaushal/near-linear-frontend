@@ -1,5 +1,6 @@
 "use client";
 
+import { PROJECT_ICONS, projectIconChoice, projectIconValue } from "@/components/icons/lucide";
 import * as React from "react";
 import { observer } from "mobx-react-lite";
 import { useStore, useSyncClient } from "@/lib/data/DataProvider";
@@ -201,16 +202,8 @@ export const ProjectHealthPicker = observer(function ProjectHealthPicker({
 // Icon + color (8 preset emoji, 8 preset tints — capture-projects.md palette)
 // ---------------------------------------------------------------------------
 
-export const PRESET_EMOJIS: readonly string[] = [
-  "🚚",
-  "📱",
-  "🛍️",
-  "🖥️",
-  "⚙️",
-  "🚀",
-  "📦",
-  "🧭",
-];
+/** Stored icon values offered when creating a project or choosing its icon. */
+export const PRESET_ICONS: readonly string[] = PROJECT_ICONS.map((choice) => projectIconValue(choice.key));
 
 export const PRESET_COLORS: readonly string[] = [
   "lch(74.025% 57.688 76.196)",
@@ -239,19 +232,24 @@ export const ProjectIconPicker = observer(function ProjectIconPicker({
     <Popover trigger={trigger}>
       <div className={styles.iconMenu}>
         <div className={styles.iconMenuGrid} role="listbox" aria-label="Icon">
-          {PRESET_EMOJIS.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              className={styles.iconMenuEmoji}
-              role="option"
-              aria-selected={project.icon === emoji}
-              aria-label={`Icon ${emoji}`}
-              onClick={() => client.mutate.updateProject(project.id, { icon: emoji })}
-            >
-              {emoji}
-            </button>
-          ))}
+          {PROJECT_ICONS.map((choice) => {
+            const value = projectIconValue(choice.key);
+            const Glyph = choice.icon;
+            return (
+              <button
+                key={choice.key}
+                type="button"
+                className={styles.iconMenuEmoji}
+                role="option"
+                aria-selected={projectIconChoice(project.icon)?.key === choice.key}
+                aria-label={`Icon: ${choice.label}`}
+                title={choice.label}
+                onClick={() => client.mutate.updateProject(project.id, { icon: value })}
+              >
+                <Glyph size={16} color={project.color} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            );
+          })}
         </div>
         <div className={styles.iconMenuGrid} role="listbox" aria-label="Color">
           {PRESET_COLORS.map((color) => (

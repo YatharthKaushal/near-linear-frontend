@@ -16,7 +16,7 @@ const INITIALS_FONT_SIZE: Record<AvatarSize, number> = {
 
 /*
  * Deterministic fallback tint in the captured user-avatar range:
- * lch(55–70% 60 210–350) — §2.2.
+ * lch(55–70% 60 210–350) - §2.2.
  */
 function tintFor(initials: string): string {
   let hash = 0;
@@ -28,7 +28,7 @@ function tintFor(initials: string): string {
 }
 
 /**
- * Avatar — MASTER_PROMPT.md §7.7 (CAPTURED).
+ * Avatar - MASTER_PROMPT.md §7.7 (CAPTURED).
  * Round; white initials on an LCH-tinted bg, or an object-fit:cover image.
  */
 export function Avatar({
@@ -58,6 +58,31 @@ export function Avatar({
           {initials}
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * Overlapping avatars for an issue with several assignees (SYNQ-53); past `max` the last slot shows
+ * "+N". Hovering names everyone.
+ */
+export function AvatarStack({
+  users,
+  size = 16,
+  max = 3,
+}: {
+  users: readonly { id: string; initials: string; displayName: string; avatarColor?: string; avatarUrl?: string }[];
+  size?: AvatarSize;
+  max?: number;
+}) {
+  const shown = users.length > max ? users.slice(0, max - 1) : users;
+  const extra = users.length - shown.length;
+  return (
+    <span className={styles.stack} title={users.map((user) => user.displayName).join(", ")}>
+      {shown.map((user) => (
+        <Avatar key={user.id} initials={user.initials} color={user.avatarColor} src={user.avatarUrl} size={size} />
+      ))}
+      {extra > 0 && <Avatar initials={`+${extra}`} color="var(--color-bg-shade)" size={size} />}
     </span>
   );
 }

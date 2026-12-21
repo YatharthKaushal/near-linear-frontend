@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useStore } from "@/lib/data/DataProvider";
 import { SettingsGlyph } from "./glyphs";
-import { SETTINGS_NAV, backToAppHref, settingsHref } from "./nav";
+import { SETTINGS_NAV, backToAppHref, navItemHref, settingsHref } from "./nav";
 import styles from "./settings.module.css";
 
 /**
@@ -40,7 +40,7 @@ export const SettingsSidebar = observer(function SettingsSidebar({
       title: group.title,
       items: group.items.filter(
         (item) =>
-          (item.requires === undefined || can(item.requires)) &&
+          (item.requires === undefined || (Array.isArray(item.requires) ? item.requires.some(can) : can(item.requires))) &&
           (needle === "" || item.label.toLowerCase().includes(needle)),
       ),
     }));
@@ -93,7 +93,8 @@ export const SettingsSidebar = observer(function SettingsSidebar({
               <div key={group.title} className={styles.group}>
                 <h2 className={styles.groupTitle}>{group.title}</h2>
                 {group.items.map((item) => {
-                  const href = settingsHref(workspace, item.path);
+                  const href = navItemHref(workspace, item);
+                  const Glyph = item.icon;
                   return (
                     <Link
                       key={item.path}
@@ -104,7 +105,7 @@ export const SettingsSidebar = observer(function SettingsSidebar({
                       draggable={false}
                     >
                       <span className={styles.linkIcon}>
-                        <SettingsGlyph name={item.glyph} />
+                        <Glyph size={14} strokeWidth={1.75} aria-hidden="true" />
                       </span>
                       {item.label}
                     </Link>

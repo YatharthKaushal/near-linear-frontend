@@ -2,6 +2,7 @@
 
 import { observer } from "mobx-react-lite";
 import clsx from "clsx";
+import { projectIconFor } from "@/components/projects/glyphs";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/icons/Icon";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
@@ -69,11 +70,7 @@ export const PropertyRail = observer(function PropertyRail({
 
   const projectItems: MenuItem[] = projectChoices.map((p) => ({
     label: p.name,
-    icon: p.icon ? (
-      <span className={styles.projectEmoji}>{p.icon}</span>
-    ) : (
-      <Icon name="Project" size={14} color={p.color} />
-    ),
+    icon: <span className={styles.projectEmoji}>{projectIconFor(p, 14)}</span>,
     onSelect: () => client.mutate.updateIssue(issue.id, { projectId: p.id }),
   }));
   if (project !== undefined) {
@@ -223,10 +220,10 @@ export const PropertyRail = observer(function PropertyRail({
                 data-detail-button="true"
                 aria-label={project ? "Change project" : "Add to project"}
               >
-                {project?.icon ? (
-                  <span className={styles.projectEmoji}>{project.icon}</span>
+                {project ? (
+                  <span className={styles.projectEmoji}>{projectIconFor(project, 14)}</span>
                 ) : (
-                  <Icon name="Project" size={14} color={project?.color} />
+                  <Icon name="Project" size={14} />
                 )}
                 <span
                   className={clsx(styles.detailLabel, !project && styles.detailMuted)}

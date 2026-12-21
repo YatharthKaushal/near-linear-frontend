@@ -19,6 +19,7 @@
  *   the modal picks values for an issue that does not exist yet.
  */
 
+import { projectIconFor } from "@/components/projects/glyphs";
 import {
   useCallback,
   useEffect,
@@ -809,10 +810,10 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
                   : "Add to project"
               }
               icon={
-                project?.icon !== undefined && project.icon !== "" ? (
-                  <span className={styles.emojiIcon}>{project.icon}</span>
+                project !== undefined ? (
+                  <span className={styles.emojiIcon}>{projectIconFor(project, 14)}</span>
                 ) : (
-                  <Icon name="Project" size={14} color={project?.color} />
+                  <Icon name="Project" size={14} />
                 )
               }
               label={project !== undefined ? project.name : "Project"}
@@ -829,12 +830,7 @@ export const CreateIssueHost = observer(function CreateIssueHost(): JSX.Element 
                 },
                 ...projects.map((p) => ({
                   key: p.id,
-                  icon:
-                    p.icon !== undefined && p.icon !== "" ? (
-                      <span className={styles.emojiIcon}>{p.icon}</span>
-                    ) : (
-                      <Icon name="Project" size={14} color={p.color} />
-                    ),
+                  icon: <span className={styles.emojiIcon}>{projectIconFor(p, 14)}</span>,
                   label: p.name,
                   selected: p.id === projectId,
                   onSelect: () => {

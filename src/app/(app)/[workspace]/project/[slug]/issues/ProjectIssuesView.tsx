@@ -54,11 +54,6 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
 /** Query parameter the milestone links carry (CAPTURED). */
 const MILESTONE_PARAM = "projectMilestoneId";
 
-/** Emoji icons start with a non-ASCII unit (same heuristic as glyphs). */
-function isEmojiIcon(icon: string | undefined): icon is string {
-  return icon !== undefined && icon !== "" && icon.charCodeAt(0) > 0x7f;
-}
-
 /** Fallback group label when the team has no state in a category. */
 const CATEGORY_FALLBACK: Record<StateCategory, string> = {
   triage: "Triage",
@@ -395,7 +390,7 @@ export const ProjectIssuesView = observer(function ProjectIssuesView({
       {project !== undefined ? (
         <Link className={styles.crumb} href={`${base}/overview`} title={project.name}>
           <span className={styles.crumbProjectIcon} data-type="emoji" aria-hidden="true">
-            {isEmojiIcon(project.icon) ? project.icon : projectIconFor(project)}
+            {projectIconFor(project)}
           </span>
           {project.name}
         </Link>

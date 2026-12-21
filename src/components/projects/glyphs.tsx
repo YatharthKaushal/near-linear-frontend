@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { projectIconChoice } from "@/components/icons/lucide";
 import type { ProjectHealth, ProjectStatusCategory } from "@/lib/data/types";
 
 /**
@@ -14,11 +15,11 @@ import type { ProjectHealth, ProjectStatusCategory } from "@/lib/data/types";
  * - Milestone diamond: outline stroke 2 at .4 opacity (chip usage) or solid.
  * - Progress sparkline: 32×16 two-path bezier (project color + muted trend).
  *
- * Pure presentational — no store access.
+ * Pure presentational - no store access.
  */
 
 // ---------------------------------------------------------------------------
-// ProjectStatusIcon — the status "shield"
+// ProjectStatusIcon - the status "shield"
 // ---------------------------------------------------------------------------
 
 /** Default shield tints per status category (capture §6.3 status cell). */
@@ -44,8 +45,8 @@ const SHIELD_CLIP =
  * (components/icons/Sprites.tsx → <ProjectShieldClip/>), which the app layout
  * mounts a single time. Every shield then references it with `url(#…)`.
  *
- * It used to be emitted per instance — byte-identical each time, so `url(#…)`
- * still resolved — but a list of 60 projects then carried 60 elements sharing
+ * It used to be emitted per instance - byte-identical each time, so `url(#…)`
+ * still resolved - but a list of 60 projects then carried 60 elements sharing
  * one id, which is an HTML validity violation and a real duplicate-id
  * accessibility finding. One definition, many references, same paint.
  */
@@ -64,8 +65,8 @@ export function ProjectShieldClipDef() {
 const SHIELD_PROGRESS_CIRC = 25.12;
 
 /**
- * Project-status shield (capture §6.3 item 9): rounded-hex outline —
- * dashed while not started (backlog | planned), solid otherwise — plus a
+ * Project-status shield (capture §6.3 item 9): rounded-hex outline -
+ * dashed while not started (backlog | planned), solid otherwise - plus a
  * hex-masked thick progress arc that fills the shield as progress → 1.
  */
 export function ProjectStatusIcon({
@@ -119,7 +120,7 @@ export function ProjectStatusIcon({
 // ---------------------------------------------------------------------------
 
 /** Near-black knockout for the "!" on the yellow at-risk disc
-    (theme-invariant — the disc fills are fixed hex in both themes). */
+    (theme-invariant - the disc fills are fixed hex in both themes). */
 const HEALTH_DARK_GLYPH = "#16181c";
 
 const HEALTH_FILL: Record<Exclude<ProjectHealth, "noUpdate">, string> = {
@@ -197,7 +198,7 @@ export function HealthIcon({
 
 /**
  * Milestone diamond (CAPTURED): a rounded-corner kite 9.58 × 11.36, stroke
- * sw 2, `fill: none`, full opacity — colour carries state. Variants: solid
+ * sw 2, `fill: none`, full opacity - colour carries state. Variants: solid
  * outline / dashed `2 1.93` (not started) / filled+stroked (done).
  */
 export function MilestoneDiamond({
@@ -259,7 +260,7 @@ function smoothPath(pts: Pt[]): string {
 /**
  * 32×16 progress sparkline (capture §6.3 item 9): smoothed data path in the
  * project color over a straight first→last trend line in muted text color
- * at 53% alpha (opacity attr — the color is a CSS var, so no hex "88"
+ * at 53% alpha (opacity attr - the color is a CSS var, so no hex "88"
  * suffix). Overflow stays visible like the captured wrapper.
  */
 export function ProjectSparkline({
@@ -325,11 +326,9 @@ export function ProjectSparkline({
 // ---------------------------------------------------------------------------
 
 /**
- * Project icon tile content (capture §6.3 item 3): an emoji icon renders as
- * 13px text in a `data-type="emoji"` box; otherwise the #Project sprite
- * glyph tinted with the project color. Optional `size` shrinks both forms
- * (property chips use 12); omitted = the captured tile sizes (13px emoji /
- * 16px sprite).
+ * Project icon tile content: the project's chosen Lucide icon tinted with the project color, or the
+ * #Project sprite when it has none. Optional `size` shrinks it (property chips use 12); omitted is
+ * the 16px tile size.
  */
 export function projectIconFor(
   project: {
@@ -338,14 +337,10 @@ export function projectIconFor(
   },
   size?: number,
 ): ReactNode {
-  const { icon } = project;
-  // Sprite names are plain ASCII ("Project", "Rocket", …); emoji are not.
-  if (icon !== undefined && icon !== "" && icon.charCodeAt(0) > 0x7f) {
-    return (
-      <span data-type="emoji" style={{ fontSize: size ?? 13, lineHeight: 1 }}>
-        {icon}
-      </span>
-    );
+  const choice = projectIconChoice(project.icon);
+  if (choice !== undefined) {
+    const Glyph = choice.icon;
+    return <Glyph size={size ?? 16} color={project.color} strokeWidth={1.75} aria-hidden="true" />;
   }
   return <Icon name="Project" color={project.color} size={size ?? 16} />;
 }

@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import {
   SettingsCard,
+  SettingsEmptyRow,
   SettingsPageHeader,
   SettingsRow,
   SettingsSection,
@@ -64,7 +65,7 @@ function ThemeOption({ theme, label }: { theme: ThemeName; label: string }) {
 }
 
 export const PreferencesView = observer(function PreferencesView() {
-  const { settings, patch } = useUserSettings();
+  const { settings, loaded, patch } = useUserSettings();
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [appearance, setAppearance] = useState<AppearanceMap>(DEFAULT_APPEARANCE);
 
@@ -86,6 +87,19 @@ export const PreferencesView = observer(function PreferencesView() {
   };
 
   const effectiveTheme = resolveTheme(settings.theme, appearance);
+
+  // Until the saved row has loaded, the controls would show defaults, and changing one could write
+  // those defaults over the saved preferences.
+  if (!loaded) {
+    return (
+      <>
+        <SettingsPageHeader title="Preferences" />
+        <SettingsCard>
+          <SettingsEmptyRow>Loading your preferences...</SettingsEmptyRow>
+        </SettingsCard>
+      </>
+    );
+  }
 
   return (
     <>
