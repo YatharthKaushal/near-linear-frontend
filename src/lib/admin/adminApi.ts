@@ -23,6 +23,8 @@ export interface AdminRole {
   name: string;
   description?: string;
   isSystem: boolean;
+  /** Phase 19: "project" roles are only ever held on one project (see the project's Roles dialog). */
+  kind?: "workspace" | "project";
   attributes: { id: string; key: string }[];
 }
 
@@ -66,7 +68,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export { AdminApiError };
 
+export interface AdminSettings {
+  signupApprovalRequired: boolean;
+  /** Phase 19: members only see the projects and teams they were put on. */
+  projectAccessEnforced: boolean;
+}
+
 export const adminApi = {
+  getSettings: () => request<AdminSettings>("/admin/settings"),
+  updateSettings: (input: Partial<AdminSettings>) =>
+    request<Partial<AdminSettings>>("/admin/settings", { method: "PATCH", body: JSON.stringify(input) }),
   listAttributes: () => request<AdminAttribute[]>("/admin/attributes"),
   listRoles: () => request<AdminRole[]>("/admin/roles"),
   createRole: (input: { name: string; description?: string; attributeKeys: string[] }) =>

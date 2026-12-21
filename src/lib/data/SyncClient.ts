@@ -140,6 +140,9 @@ export class SyncClient {
   #unsubscribe: (() => void) | null = null;
   #metaTimer: ReturnType<typeof setTimeout> | null = null;
   #bootstrappedAt: string | undefined = undefined;
+  /** Phase 19: the read scope the current rows were loaded under. */
+  #accessFingerprint: string | undefined = undefined;
+  #rebootstrapping = false;
   #startPromise: Promise<void> | null = null;
   readonly #clientId = newClientId();
 
@@ -224,9 +227,18 @@ export class SyncClient {
       const rows = await persistence.loadAll();
       this.store.hydrate(rows);
       this.#bootstrappedAt = meta.bootstrappedAt;
+      this.#accessFingerprint = meta.accessFingerprint;
       runInAction(() => {
         this.lastSyncId = meta.lastSyncId;
       });
+      // Warm start: if an admin changed what this person may see while the app was closed, the
+      // mirror is stale in BOTH directions (rows to drop, rows missing) - bootstrap again.
+      try {
+        const current = await this.#transport.accessFingerprint();
+        if (current !== null && current !== meta.accessFingerprint) await this.#rebootstrap(persistence);
+      } catch {
+        /* offline / transient: keep the mirror; the event stream re-checks on connect */
+      }
     } else {
       await this.#coldBootstrap(persistence);
     }
@@ -246,7 +258,7 @@ export class SyncClient {
 
   /** No local mirror yet: pull the full row set from the transport. */
   async #coldBootstrap(persistence: Persistence): Promise<void> {
-    const { rows, lastSyncId, schemaVersion } = await this.#transport.bootstrap();
+    const { rows, lastSyncId, schemaVersion, accessFingerprint } = await this.#transport.bootstrap();
 
     // Hydrate the in-memory pool and mirror every row into IndexedDB.
     this.store.hydrate(rows);
@@ -261,14 +273,68 @@ export class SyncClient {
     }
 
     this.#bootstrappedAt = new Date().toISOString();
+    this.#accessFingerprint = accessFingerprint;
     await persistence.setMeta({
       lastSyncId,
       schemaVersion,
       bootstrappedAt: this.#bootstrappedAt,
+      accessFingerprint,
     });
     runInAction(() => {
       this.lastSyncId = lastSyncId;
     });
+  }
+
+  /**
+   * The person's read scope changed (Phase 19). Fetch a fresh bootstrap and REPLACE the local rows -
+   * the pool in a single MobX action, the IndexedDB mirror in a single transaction - so rows they
+   * can no longer see vanish and newly visible ones appear, with no half-empty state in between.
+   * Pending optimistic writes stay queued; the server re-validates them against the new scope.
+   */
+  async #rebootstrap(persistence: Persistence): Promise<void> {
+    const { rows, lastSyncId, schemaVersion, accessFingerprint } = await this.#transport.bootstrap();
+    this.store.replaceAll(rows);
+    await persistence.replaceRows(rows);
+    // Let the auth layer re-read this person's permissions (their project roles changed too).
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("linear:access-changed"));
+    this.#bootstrappedAt = new Date().toISOString();
+    this.#accessFingerprint = accessFingerprint;
+    await persistence.setMeta({
+      lastSyncId,
+      schemaVersion,
+      bootstrappedAt: this.#bootstrappedAt,
+      accessFingerprint,
+    });
+    runInAction(() => {
+      this.lastSyncId = lastSyncId;
+    });
+  }
+
+  readonly #handleAccessChanged = (): void => {
+    if (this.#rebootstrapping || this.disposed || this.#persistence === null) return;
+    this.#rebootstrapping = true;
+    this.#unsubscribe?.();
+    this.#unsubscribe = null;
+    const persistence = this.#persistence;
+    // Let already-received actions finish persisting before the mirror is replaced.
+    this.#persistChain
+      .then(() => this.#rebootstrap(persistence))
+      .then(() => {
+        if (!this.disposed) this.#openDeltaStream();
+      })
+      .catch((error: unknown) => {
+        console.error("[SyncClient] re-bootstrap after access change failed", error);
+        // Retry shortly rather than leave the stream closed.
+        setTimeout(() => {
+          this.#rebootstrapping = false;
+          this.#handleAccessChanged();
+        }, 5000);
+        return;
+      })
+      .finally(() => {
+        // Only clear the flag on success paths; the retry above manages it itself.
+        if (this.#unsubscribe !== null) this.#rebootstrapping = false;
+      });
   }
 
   // ---------- delta stream ----------
@@ -278,6 +344,7 @@ export class SyncClient {
       this.lastSyncId,
       this.#handleAction,
       this.#handleTransportStatus,
+      { fingerprint: this.#accessFingerprint, onChanged: this.#handleAccessChanged },
     );
   }
 
@@ -324,6 +391,7 @@ export class SyncClient {
         lastSyncId: this.lastSyncId,
         schemaVersion: SCHEMA_VERSION,
         bootstrappedAt: this.#bootstrappedAt,
+        accessFingerprint: this.#accessFingerprint,
       });
     } catch {
       /* best-effort bookkeeping */

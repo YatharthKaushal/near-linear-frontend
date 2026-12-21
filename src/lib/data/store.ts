@@ -191,6 +191,27 @@ export class SyncStore {
     });
   }
 
+  /**
+   * Swap the whole pool for `lines` in ONE action: rows absent from `lines` are dropped, the rest
+   * are merged granularly. One action means observers see a single consistent transition, never a
+   * half-emptied store (Phase 19 re-bootstrap after an access change).
+   */
+  replaceAll(lines: { model: ModelName; data: AnyModelData }[]): void {
+    runInAction(() => {
+      const keep = new Map<ModelName, Set<UUID>>();
+      for (const line of lines) {
+        if (!keep.has(line.model)) keep.set(line.model, new Set());
+        keep.get(line.model)!.add(line.data.id);
+      }
+      for (const model of MODEL_NAMES) {
+        const ids = keep.get(model);
+        const pool = this.pool(model);
+        for (const id of Array.from(pool.keys())) if (!ids?.has(id)) pool.delete(id);
+      }
+      for (const line of lines) this.upsertInto(line.model, line.data);
+    });
+  }
+
   clear(): void {
     runInAction(() => {
       for (const pool of this.pools.values()) pool.clear();

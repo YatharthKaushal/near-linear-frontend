@@ -300,6 +300,11 @@ export class LocalTransport implements SyncTransport {
 
   // ---------- delta stream (BroadcastChannel instead of SSE) ----------
 
+  /** The local mirror has no read scope. */
+  async accessFingerprint(): Promise<string | null> {
+    return null;
+  }
+
   /**
    * `since` is unused: there is no durable action log to catch up from — the
    * IndexedDB mirror IS the caught-up state, and BroadcastChannel only carries

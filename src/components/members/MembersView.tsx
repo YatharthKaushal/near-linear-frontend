@@ -24,6 +24,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { Toggle } from "@/components/ui/Toggle";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { Header } from "@/components/shell/Header";
 import { adminApi, AdminApiError, type AdminMember } from "@/lib/admin/adminApi";
@@ -67,6 +68,34 @@ export const MembersView = observer(function MembersView(): JSX.Element {
   // is server-internal), so this is a plain REST fetch rather than a store read, and only fetched
   // at all for someone who can actually act on it.
   const canApprove = can("admin:users:manage");
+
+  // Phase 19 - whether members only see the projects and teams they were put on. A workspace
+  // setting an admin flips once project people are assigned (off = everyone sees everything).
+  const [projectAccessEnforced, setProjectAccessEnforced] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!canApprove) return;
+    adminApi.getSettings().then(
+      (s) => setProjectAccessEnforced(s.projectAccessEnforced),
+      () => setProjectAccessEnforced(null),
+    );
+  }, [canApprove]);
+  const changeProjectAccess = async (next: boolean): Promise<void> => {
+    if (
+      next &&
+      !window.confirm(
+        "Turn on project-level access? Members will only see the projects they hold a project role on and the teams they belong to. Admins still see everything. Assign people to projects first.",
+      )
+    ) {
+      return;
+    }
+    try {
+      await adminApi.updateSettings({ projectAccessEnforced: next });
+      setProjectAccessEnforced(next);
+      showToast(next ? "Project-level access is on" : "Project-level access is off");
+    } catch (error) {
+      showToast(error instanceof AdminApiError ? error.message : "Couldn't change the setting.");
+    }
+  };
   const [pendingMembers, setPendingMembers] = useState<AdminMember[] | null>(null);
 
   const reloadPending = useCallback(async () => {
@@ -233,6 +262,28 @@ export const MembersView = observer(function MembersView(): JSX.Element {
             can change: admins manage workspace settings, members work across
             the teams they join, guests only see the teams they are added to.
           </p>
+
+          {canApprove && projectAccessEnforced !== null ? (
+            <div className={styles.table} role="table" aria-label="Project-level access">
+              <div className={styles.row} role="row">
+                <span className={styles.cellMain} role="cell">
+                  <span className={styles.stack}>
+                    <span className={styles.name}>Project-level access</span>
+                    <span className={styles.sub}>
+                      Members only see the projects they are on and the teams they belong to. Admins see everything.
+                    </span>
+                  </span>
+                </span>
+                <span className={styles.approvalActions}>
+                  <Toggle
+                    checked={projectAccessEnforced}
+                    onChange={(next) => void changeProjectAccess(next)}
+                    aria-label="Restrict members to their projects and teams"
+                  />
+                </span>
+              </div>
+            </div>
+          ) : null}
 
           {canApprove && pendingMembers !== null && pendingMembers.length > 0 ? (
             <>

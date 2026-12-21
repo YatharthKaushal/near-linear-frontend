@@ -24,6 +24,8 @@ export interface PersistMeta {
   lastSyncId: number;
   schemaVersion: number;
   bootstrappedAt?: string;
+  /** Phase 19: the read scope the mirrored rows were loaded under; a different one means re-bootstrap. */
+  accessFingerprint?: string;
 }
 
 /** Database name prefix: one IndexedDB database per workspace slug. */
@@ -240,6 +242,18 @@ export class Persistence {
       if (a.createdAt > b.createdAt) return 1;
       return a.batchIndex - b.batchIndex;
     });
+  }
+
+  /**
+   * Replace every mirrored row with `rows` in one IndexedDB transaction (the pending-transaction
+   * queue is untouched). Used when the person's read scope changed and the server sent a fresh
+   * bootstrap: rows they can no longer see must disappear, not linger.
+   */
+  async replaceRows(rows: { model: ModelName; data: AnyModelData }[]): Promise<void> {
+    const tx = this.db.transaction([...MODEL_NAMES], "readwrite");
+    await Promise.all(MODEL_NAMES.map((m) => tx.objectStore(m).clear()));
+    for (const { model, data } of rows) await tx.objectStore(model).put(data as never);
+    await tx.done;
   }
 
   /** Clear every store: models, meta, and the transaction queue. */

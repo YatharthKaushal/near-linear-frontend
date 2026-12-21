@@ -33,6 +33,7 @@ import {
   ProjectStatusPicker,
   ProjectTeamsPicker,
 } from "@/components/projects/pickers";
+import { ProjectAccessDialog } from "./ProjectAccessDialog";
 import styles from "./detailsrail.module.css";
 
 /* ---------------------------------------------------------------- labels */
@@ -329,6 +330,7 @@ export const ProjectDetailsRail = observer(function ProjectDetailsRail({
   const [propsOpen, setPropsOpen] = React.useState(true);
   const [milestonesOpen, setMilestonesOpen] = React.useState(true);
   const [activityOpen, setActivityOpen] = React.useState(true);
+  const [accessOpen, setAccessOpen] = React.useState(false);
 
   const project = store.get("Project", projectId);
 
@@ -577,6 +579,18 @@ export const ProjectDetailsRail = observer(function ProjectDetailsRail({
                       </button>
                     }
                   />
+                </PropertyRow>
+
+                <PropertyRow label="Access">
+                  <button
+                    type="button"
+                    className={styles.propButton}
+                    aria-label="Manage who can see this project and their roles"
+                    onClick={() => setAccessOpen(true)}
+                  >
+                    <span className={styles.propText}>Roles…</span>
+                  </button>
+                  <ProjectAccessDialog open={accessOpen} onOpenChange={setAccessOpen} projectId={projectId} />
                 </PropertyRow>
 
                 <PropertyRow label="Dates">

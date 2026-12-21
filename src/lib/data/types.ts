@@ -464,6 +464,8 @@ export interface BootstrapTrailer {
   _trailer: true;
   lastSyncId: number;
   schemaVersion: number;
+  /** Phase 19: identifies the read scope these rows were filtered under. */
+  accessFingerprint?: string;
 }
 
 /** NDJSON bootstrap line: either a model row or the trailer. */

@@ -68,6 +68,11 @@ interface AuthContextValue {
   membershipStatus: MembershipStatus | null;
   /** `permissions.includes(key)` — the client-side affordance check; the server enforces for real. */
   can: (attributeKey: string) => boolean;
+  /**
+   * Phase 19: whether the key is held workspace-wide OR on this one project (via a project role).
+   * Affordance only - the server decides.
+   */
+  canInProject: (attributeKey: string, projectId: string) => boolean;
   signup: (email: string, password: string, name?: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   /**
@@ -172,6 +177,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   const [user, setUser] = useState<AuthUser | null>(null);
   const [workspace, setWorkspace] = useState<AuthWorkspace | null>(null);
   const [permissions, setPermissions] = useState<string[]>([]);
+  const [workspacePermissions, setWorkspacePermissions] = useState<string[]>([]);
+  const [projectPermissions, setProjectPermissions] = useState<Record<string, string[]>>({});
   const [membershipStatus, setMembershipStatus] = useState<MembershipStatus | null>(null);
   const renewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /**
@@ -213,10 +220,13 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       nextWorkspace: AuthWorkspace,
       nextPermissions: string[],
       nextMembershipStatus: MembershipStatus,
+      scoped?: { workspacePermissions?: string[]; projectPermissions?: Record<string, string[]> },
     ) => {
       setUser(nextUser);
       setWorkspace(nextWorkspace);
       setPermissions(nextPermissions);
+      setWorkspacePermissions(scoped?.workspacePermissions ?? nextPermissions);
+      setProjectPermissions(scoped?.projectPermissions ?? {});
       setMembershipStatus(nextMembershipStatus);
       setStatus("authenticated");
       snapshot = { userId: nextUser.id, email: nextUser.email };
@@ -231,6 +241,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     setUser(null);
     setWorkspace(null);
     setPermissions([]);
+    setWorkspacePermissions([]);
+    setProjectPermissions({});
     setMembershipStatus(null);
     setStatus("unauthenticated");
     permissionsSnapshot = null;
@@ -254,8 +266,19 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     // (awaited so the wipe finishes before any data provider opens the workspace database).
     await adoptSignedInUser(body.data.user.id);
     if (authGeneration.current !== myGeneration) return; // superseded while wiping
-    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
+    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus, {
+      workspacePermissions: body.data.workspacePermissions,
+      projectPermissions: body.data.projectPermissions,
+    });
   }, [applySignedIn, applySignedOut]);
+
+  // Phase 19: the sync client re-bootstrapped because this person's access changed; their
+  // permissions (notably per-project ones) may have changed with it.
+  useEffect(() => {
+    const onAccessChanged = () => void me();
+    window.addEventListener("linear:access-changed", onAccessChanged);
+    return () => window.removeEventListener("linear:access-changed", onAccessChanged);
+  }, [me]);
 
   useEffect(() => {
     void me();
@@ -277,7 +300,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     // (awaited so the wipe finishes before any data provider opens the workspace database).
     await adoptSignedInUser(body.data.user.id);
     if (authGeneration.current !== myGeneration) return; // superseded while wiping
-    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
+    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus, {
+      workspacePermissions: body.data.workspacePermissions,
+      projectPermissions: body.data.projectPermissions,
+    });
     },
     [applySignedIn],
   );
@@ -296,7 +322,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     // (awaited so the wipe finishes before any data provider opens the workspace database).
     await adoptSignedInUser(body.data.user.id);
     if (authGeneration.current !== myGeneration) return; // superseded while wiping
-    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
+    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus, {
+      workspacePermissions: body.data.workspacePermissions,
+      projectPermissions: body.data.projectPermissions,
+    });
     },
     [applySignedIn],
   );
@@ -315,7 +344,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     // (awaited so the wipe finishes before any data provider opens the workspace database).
     await adoptSignedInUser(body.data.user.id);
     if (authGeneration.current !== myGeneration) return; // superseded while wiping
-    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus);
+    applySignedIn(body.data.user, body.data.workspace, body.data.permissions, body.data.membershipStatus, {
+      workspacePermissions: body.data.workspacePermissions,
+      projectPermissions: body.data.projectPermissions,
+    });
     },
     [applySignedIn],
   );
@@ -359,6 +391,11 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   }, [applySignedOut, scheduleRenew]);
 
   const can = useCallback((attributeKey: string) => permissions.includes(attributeKey), [permissions]);
+  const canInProject = useCallback(
+    (attributeKey: string, projectId: string) =>
+      workspacePermissions.includes(attributeKey) || (projectPermissions[projectId] ?? []).includes(attributeKey),
+    [workspacePermissions, projectPermissions],
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -368,6 +405,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       permissions,
       membershipStatus,
       can,
+      canInProject,
       signup,
       login,
       acceptInvite,
@@ -383,6 +421,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       permissions,
       membershipStatus,
       can,
+      canInProject,
       signup,
       login,
       acceptInvite,

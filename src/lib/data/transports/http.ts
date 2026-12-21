@@ -115,7 +115,20 @@ export class HttpTransport implements SyncTransport {
     const t = trailer as BootstrapTrailer | null;
     if (t === null) throw new Error("bootstrap stream ended without trailer");
 
-    return { rows, lastSyncId: t.lastSyncId, schemaVersion: t.schemaVersion };
+    return {
+      rows,
+      lastSyncId: t.lastSyncId,
+      schemaVersion: t.schemaVersion,
+      accessFingerprint: t.accessFingerprint,
+    };
+  }
+
+  /** GET /api/sync/access - compared with the stored fingerprint on a warm start. */
+  async accessFingerprint(): Promise<string | null> {
+    const res = await fetchWithAuth(this.#url("/api/sync/access"), { cache: "no-store" });
+    if (!res.ok) return null; // an older backend without the endpoint: treat as "unknown"
+    const body = (await res.json()) as { data?: { fingerprint?: string } };
+    return body.data?.fingerprint ?? null;
   }
 
   /** POST the merged batch; non-2xx throws so the queue retries with backoff. */
@@ -138,14 +151,24 @@ export class HttpTransport implements SyncTransport {
     since: number,
     onAction: (a: SyncAction) => void,
     onStatus?: (s: TransportStatus) => void,
+    access?: { fingerprint: string | undefined; onChanged: () => void },
   ): () => void {
     if (typeof EventSource === "undefined") {
       onStatus?.("closed"); // SSR / no live stream available
       return () => {};
     }
 
-    const es = new EventSource(this.#url(`/api/sync/events?since=${since}`));
+    const accessParam =
+      access?.fingerprint !== undefined ? `&access=${encodeURIComponent(access.fingerprint)}` : "";
+    const es = new EventSource(this.#url(`/api/sync/events?since=${since}${accessParam}`));
     onStatus?.("connecting");
+
+    // The server ends the stream after this event; close here so EventSource doesn't reconnect
+    // with the old fingerprint before the client has re-bootstrapped.
+    es.addEventListener("access_changed", () => {
+      es.close();
+      access?.onChanged();
+    });
 
     es.addEventListener("action", (event) => {
       const raw = (event as MessageEvent<string>).data;

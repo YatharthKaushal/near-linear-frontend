@@ -35,6 +35,8 @@ export interface BootstrapPayload {
   rows: { model: ModelName; data: AnyModelData }[];
   lastSyncId: number;
   schemaVersion: number;
+  /** Phase 19: fingerprint of the read scope the rows were filtered under. */
+  accessFingerprint?: string;
 }
 
 export interface SyncTransport {
@@ -57,6 +59,9 @@ export interface SyncTransport {
    */
   submit(req: MutationRequest): Promise<MutationResponse>;
 
+  /** Phase 19: the caller's current access fingerprint, or `null` when the transport has none. */
+  accessFingerprint(): Promise<string | null>;
+
   /**
    * Live delta stream. Delivers every SyncAction with id > `since`, in
    * ascending id order, including actions this client originated. Returns the
@@ -66,5 +71,7 @@ export interface SyncTransport {
     since: number,
     onAction: (a: SyncAction) => void,
     onStatus?: (s: TransportStatus) => void,
+    /** Fingerprint the client's data was loaded under, and what to do when the server says it changed. */
+    access?: { fingerprint: string | undefined; onChanged: () => void },
   ): () => void;
 }

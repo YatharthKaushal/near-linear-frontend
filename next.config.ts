@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
         // specifically to avoid colliding with the real Next.js PAGE at /invites/:token/accept —
         // a plain rewrite can't distinguish that page's GET from the API's POST on the same path.
         { source: "/api/invites/:path*", destination: `${BACKEND_ORIGIN}/invites/:path*` },
+        // Phase 19's access administration (project people, member teams).
+        { source: "/api/access/:path*", destination: `${BACKEND_ORIGIN}/access/:path*` },
       ],
       afterFiles: [],
       fallback: [],
