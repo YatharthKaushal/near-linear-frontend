@@ -32,6 +32,7 @@ source. Nothing here requires changing the frontend.
 9. [Migration & versioning](#9-migration--versioning)
 10. [Conformance checklist](#10-conformance-checklist)
 11. [MCP server](#11-mcp-server)
+12. [AI gateway](#12-ai-gateway-optional)
 - [Appendix A — file map](#appendix-a--file-map)
 - [Appendix B — the whole contract in TypeScript](#appendix-b--the-whole-contract-in-typescript)
 - [Appendix C — where the older docs disagree with the code](#appendix-c--where-the-older-docs-disagree-with-the-code)
@@ -1913,6 +1914,41 @@ Two layers, deliberately distinct:
 | Bearer credential missing, invalid, revoked or expired | `401` + `-32001` |
 
 ---
+
+## 12. AI gateway (optional)
+
+The AI gateway (`services/ai-gateway`) is a separate service, not part of PMS. This section lists the
+only things it needs from PMS, so a backend can support it without any gateway-specific endpoint.
+
+### 12.1 What the gateway reads from PMS
+
+It forwards the caller's own session (cookie and/or `Authorization`) to `GET {PMS_ORIGIN}/auth/me`
+and trusts the answer for 15 seconds, so a revoked session stops working there within that window.
+Fields used:
+
+| Field | Use |
+|---|---|
+| `data.user.id`, `email`, `displayName` / `name` | Who the usage and audit rows belong to |
+| `data.user.role` | Admin if it is in the gateway's `ADMIN_ROLES` (default `admin`) |
+| `data.workspace.id`, `slug` | Must match `ALLOWED_WORKSPACES` (required when `PMS_ORIGIN` is set; `*` = any) |
+| `data.permissions[]` | Attributes `ai:admin`, `ai:use`, `ai:audit:read` |
+| `data.membershipStatus` | Anything other than `active` is refused |
+
+No other PMS call is made. Team budgets use team assignments an admin maintains in the gateway; they are
+not read from PMS.
+
+### 12.2 Credentials
+
+The gateway issues its own personal keys (`nhai_…`); PMS MCP keys are not accepted, because PMS has no
+token-introspection endpoint. Provider credentials in the gateway are company API keys only.
+
+### 12.3 Frontend wiring
+
+`AI_GATEWAY_ORIGIN` adds a Next rewrite `/api/ai/:path*` to `{origin}/console/:path*`. The path sits
+under `/api/` so a signed-out call gets a 401 JSON body rather than the login redirect. Console writes
+are guarded by an `Origin` allow-list (`ALLOWED_ORIGINS`). Chat is `POST /console/chat` (Server-Sent
+Events); the response carries `Cache-Control: no-cache, no-transform` because Next's rewrite proxy
+otherwise gzips and buffers the stream.
 
 ## Appendix A — file map
 

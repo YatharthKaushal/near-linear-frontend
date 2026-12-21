@@ -19,7 +19,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { useSyncClient } from "@/lib/data/DataProvider";
 import { useAgentChats } from "@/lib/agent/chats";
-import { LocalAgentAdapter } from "@/lib/agent/engine";
+import { createAgentAdapter } from "@/lib/agent/adapter";
 import type { AttachmentData } from "@/lib/data/types";
 import { AgentWatermark, GlyphClose, GlyphResearch } from "./glyphs";
 import { Composer, withAttachmentNote } from "./Composer";
@@ -71,9 +71,9 @@ export const AgentView = observer(function AgentView({
 }): JSX.Element {
   const client = useSyncClient();
   const chats = useAgentChats();
-  // ADAPTER SEAM: swap LocalAgentAdapter for an HttpAgentAdapter here and the
-  // whole surface keeps working — same streaming contract, same actions.
-  const adapter = useMemo(() => new LocalAgentAdapter(client), [client]);
+  // ADAPTER SEAM: createAgentAdapter returns LocalAgentAdapter by default, or the
+  // gateway-backed text-only HttpAgentAdapter when NEXT_PUBLIC_AGENT_ADAPTER=gateway.
+  const adapter = useMemo(() => createAgentAdapter(client), [client]);
 
   const [text, setText] = useState("");
   const [examplesDismissed, setExamplesDismissed] = useState(true);

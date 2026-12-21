@@ -18,6 +18,15 @@ import type { NextConfig } from "next";
  */
 const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://localhost:4000";
 
+/**
+ * Where this Next.js server reaches the AI gateway (services/ai-gateway), server-side only. When it
+ * is unset the `/api/ai/*` rewrite is not registered at all, so a deployment that does not run the
+ * gateway is unaffected, and the AI settings pages say the gateway is not connected.
+ * `/api/ai/*` (not `/ai/*`) is deliberate: src/proxy.ts skips `api`, so a signed-out call to the
+ * gateway gets a 401 JSON answer instead of a redirect to the login page.
+ */
+const AI_GATEWAY_ORIGIN = process.env.AI_GATEWAY_ORIGIN?.replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/mcp-connect", headers: [
@@ -46,6 +55,7 @@ const nextConfig: NextConfig = {
         { source: "/api/uploads", destination: `${BACKEND_ORIGIN}/uploads` },
         { source: "/api/uploads/:path*", destination: `${BACKEND_ORIGIN}/uploads/:path*` },
         { source: "/api/access/:path*", destination: `${BACKEND_ORIGIN}/access/:path*` },
+        ...(AI_GATEWAY_ORIGIN ? [{ source: "/api/ai/:path*", destination: `${AI_GATEWAY_ORIGIN}/console/:path*` }] : []),
       ],
       afterFiles: [],
       fallback: [],
