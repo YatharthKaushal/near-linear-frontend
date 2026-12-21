@@ -44,7 +44,7 @@
   background: var(--header-color);
 }
 /* CAPTURED: the hairline divider lives under the TITLE band, never under
-   the tabs band — the tabs band has no border of its own. */
+   the tabs band - the tabs band has no border of its own. */
 .headerTitleRow {
   /* 57px band + its own hairline (border-box) → divider lands at +58 */
   min-height: calc(var(--header-height) + var(--thin-pixel));
@@ -107,6 +107,17 @@
   gap: 4px;
   min-width: 300px;
   flex: 1 1 300px;
+  /* When the header is narrower than the tabs, scroll them instead of squeezing them on top of each other. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabStrip::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 640px) {
+  .tabStrip {
+    min-width: 0;
+  }
 }
 /* the "Add new view" + renders one tier dimmer than its neighbours (CAPTURED) */
 .tabAddBtn {
@@ -115,6 +126,7 @@
 
 /* pill tab (28px, CAPTURED) */
 .tab {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -328,7 +340,7 @@
 }
 
 /* ================================================================
- * Narrow viewports (≤1023px) — sidebar becomes an off-canvas drawer
+ * Narrow viewports (≤1023px) - sidebar becomes an off-canvas drawer
  * Breakpoint mirrors NARROW_QUERY in shell/sidebarDrawer.ts.
  * ================================================================ */
 

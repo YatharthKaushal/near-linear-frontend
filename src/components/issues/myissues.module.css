@@ -1,5 +1,5 @@
 /*
- * My Issues — MASTER_PROMPT.md §10.5, video-timeline-1 f0009–f0010.
+ * My Issues - MASTER_PROMPT.md §10.5, video-timeline-1 f0009–f0010.
  * Row anatomy mirrors the team issue list (§7.5 ListCell geometry) minus the
  * hover checkbox / ⋯ overflow (cross-team selection is not resolvable yet),
  * plus a team-key chip because this view spans teams.
@@ -10,17 +10,22 @@
 
 .list {
   padding-bottom: 32px;
+  /* Named size container: rows drop their property chips when the list
+     itself (not the viewport) narrows past ~900px, as the team list does. */
+  container: myissues / inline-size;
 }
 
 /*
- * [id max-content][status 20][title 1fr][spacer 8][team chip auto]
+ * [id max-content][status 20][title 1fr][chips max-content][team chip auto]
  * [assignee 24][date 60]. Left padding 18px stands in for the checkbox
- * gutter so rows line up with the team list's optical left edge.
+ * gutter so rows line up with the team list's optical left edge. The chips
+ * column collapses to 0 when the chips hide (the CELL stays in the DOM so
+ * columns never shift).
  */
 .rowGrid {
   display: grid;
   grid-template-columns:
-    minmax(64px, max-content) 20px minmax(0, 1fr) 8px auto 24px 60px;
+    minmax(64px, max-content) 20px minmax(0, 1fr) max-content auto minmax(24px, max-content) 60px;
   column-gap: 8px;
   align-items: center;
   height: 100%;
@@ -50,7 +55,26 @@
   text-overflow: ellipsis;
 }
 
-/* Team key chip — 12px muted, the cross-team scope cue (§10.5). */
+/* Right-aligned property chips cell (project, priority, due date...), before
+   the team chip. The cell never hides; the inner chip row does. */
+.cellChips {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* One line in a row (max 3 pills + "+N" via the renderer). */
+.rowChips {
+  flex-wrap: nowrap;
+}
+
+@container myissues (max-width: 900px) {
+  .rowChips {
+    display: none;
+  }
+}
+
+/* Team key chip - 12px muted, the cross-team scope cue (§10.5). */
 .teamChip {
   display: inline-flex;
   align-items: center;

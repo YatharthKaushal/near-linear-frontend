@@ -1,11 +1,11 @@
 /*
- * Project pages (overview / issues / activity) — MASTER_PROMPT.md §10.2 +
+ * Project pages (overview / issues / activity) - MASTER_PROMPT.md §10.2 +
  * docs/analysis/capture-driver-app-overview.md (CAPTURED values throughout).
  * Colors route through tokens.css only; cursor stays default (--pointer).
  */
 
 /* ================================================================
- * Breadcrumbs (header row A — §6.1: 13px, parent muted → current base)
+ * Breadcrumbs (header row A - §6.1: 13px, parent muted → current base)
  * ================================================================ */
 .crumbs {
   display: flex;
@@ -157,7 +157,7 @@
   min-width: 0;
 }
 
-/* name editor — 1.5rem/600 (CAPTURED ramp shared with issue title) */
+/* name editor - 1.5rem/600 (CAPTURED ramp shared with issue title) */
 .nameEditor :global(.ProseMirror) {
   font-size: 1.5rem;
   font-weight: var(--font-weight-semibold);
@@ -172,7 +172,7 @@
   user-select: text;
 }
 
-/* summary editor — 0.9375rem/450, lh 1.4375rem (CAPTURED) */
+/* summary editor - 0.9375rem/450, lh 1.4375rem (CAPTURED) */
 .summaryEditor {
   margin-top: 4px;
 }
@@ -188,7 +188,15 @@
   user-select: text;
 }
 
-.nameEditor :global(.ProseMirror p.is-editor-empty:first-child::before),
+/* Two rules, not a selector list: the CSS build folds a list into :is(), which can't hold a
+   pseudo-element, and the browser drops the rule. */
+.nameEditor :global(.ProseMirror p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  color: var(--color-text-faint);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
 .summaryEditor :global(.ProseMirror p.is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
   color: var(--color-text-faint);
@@ -740,7 +748,7 @@
 }
 
 /* ================================================================
- * Project issues page — minimal grouped rows
+ * Project issues page - minimal grouped rows
  * ================================================================ */
 .issuesScroller {
   flex: 1;
@@ -1160,4 +1168,15 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* ---- kept from this app: not in the reference UI ---- */
+
+.nameEditor :global(.ProseMirror p.is-editor-empty:first-child::before),
+.summaryEditor :global(.ProseMirror p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  color: var(--color-text-faint);
+  pointer-events: none;
+  float: left;
+  height: 0;
 }

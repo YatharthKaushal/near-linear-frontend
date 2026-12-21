@@ -179,7 +179,10 @@ export const TeamIssuesView = observer(function TeamIssuesView({
           ) : null
         ) : pref.layout === "board" ? (
           <div className={styles.boardArea}>
-            <Board teamId={team.id} viewKey={viewKey} />
+            {/* The board reads the same `?filter=` state and tab as the list. */}
+            <Suspense fallback={null}>
+              <Board teamId={team.id} viewKey={viewKey} tab={tab} />
+            </Suspense>
           </div>
         ) : (
           <div

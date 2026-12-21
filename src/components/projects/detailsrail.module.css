@@ -1,5 +1,5 @@
 /*
- * Project details rail — capture §1 (right panel geometry) + §6.8 (cards),
+ * Project details rail - capture §1 (right panel geometry) + §6.8 (cards),
  * MASTER_PROMPT.md §7.8/§10.2. Width 400px, slides to 0; cards are
  * hairline/r10/elevated/shadow-low/p12; property label column 90px;
  * milestone rows h42; synthesized activity entries. Tokens only.
@@ -42,7 +42,8 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
-  padding: 8px 8px 8px 0;
+  /* Left padding matches .edge so the fade sits in the gap, not over the cards. */
+  padding: 8px 8px 8px 12px;
   background-color: inherit;
 }
 
@@ -83,7 +84,7 @@
   color: var(--icon-default-color);
 }
 
-/* Collapse chevron — role=button, revealed on card hover (§6.1 idiom). */
+/* Collapse chevron - role=button, revealed on card hover (§6.1 idiom). */
 .collapse {
   display: inline-flex;
   align-items: center;
@@ -140,7 +141,7 @@
   margin-top: 8px;
 }
 
-/* Label cell — WIDTH 90px, 12px/450 muted (capture §6.8). */
+/* Label cell - WIDTH 90px, 12px/450 muted (capture §6.8). */
 .propLabel {
   flex: none;
   width: 90px;
@@ -156,7 +157,7 @@
   align-items: center;
 }
 
-/* Property button — min-height 28, r6, padding 3/6, 12.5px (§10.2). */
+/* Property button - min-height 28, r6, padding 3/6, 12.5px (§10.2). */
 .propButton {
   display: inline-flex;
   align-items: center;
@@ -322,7 +323,7 @@
   }
 }
 
-/* Hover ⋯ actions (kept visible while its menu is open — §6.2). */
+/* Hover ⋯ actions (kept visible while its menu is open - §6.2). */
 .msActions {
   flex: none;
   color: var(--icon-default-color);

@@ -1,5 +1,5 @@
 /*
- * Grouped team issue list + team-issues page chrome — MASTER_PROMPT.md
+ * Grouped team issue list + team-issues page chrome - MASTER_PROMPT.md
  * §10.6 (row anatomy, group headers, tabs), §6.1 (hover reveals), §6.7
  * (highlight vs selection), §7.5 (ListCell geometry).
  * Tokens only; hover idiom = instant in (--speed-highlightFadeIn: 0s),
@@ -16,17 +16,17 @@
 }
 
 /*
- * Row grid — §10.6 issue row: [checkbox 28][⋯ + id 64][status 20][title 1fr]
+ * Row grid - §10.6 issue row: [checkbox 28][⋯ + id 64][status 20][title 1fr]
  * [chips max-content][spacer 8][assignee 24][date 60]. The id column grows to
  * max-content so long identifiers ("TRENDZO-37") never clip; the hover ⋯
- * lives inside it (space always reserved — reveal without layout shift,
+ * lives inside it (space always reserved - reveal without layout shift,
  * §6.1). The chips column sizes to its capped content and collapses to 0
  * when the chips hide (the CELL stays in the DOM so columns never shift).
  */
 .rowGrid {
   display: grid;
   grid-template-columns:
-    28px minmax(64px, max-content) 20px minmax(0, 1fr) max-content 8px 24px 60px;
+    28px minmax(64px, max-content) 20px minmax(0, 1fr) max-content 8px minmax(24px, max-content) 60px;
   column-gap: 8px;
   align-items: center;
   height: 100%;
@@ -54,7 +54,7 @@
   white-space: nowrap;
 }
 
-/* Hover-revealed ⋯ overflow (§6.1 — in DOM at opacity 0, no layout shift). */
+/* Hover-revealed ⋯ overflow (§6.1 - in DOM at opacity 0, no layout shift). */
 .moreBtn {
   width: 18px;
   height: 18px;
@@ -111,7 +111,7 @@
   border-bottom-left-radius: 3px;
 }
 
-/* Right-aligned property chips cell (before assignee/date — reference row).
+/* Right-aligned property chips cell (before assignee/date - reference row).
    The cell itself never hides (hiding a grid item would shift the columns);
    the inner chip row does, via the container query below. */
 .cellChips {
@@ -196,7 +196,7 @@
 
 /* ================= page chrome (TeamIssuesView) ================= */
 
-/* Breadcrumb "TeamName › Issues" — 13px, name muted, leaf base (§10.6). */
+/* Breadcrumb "TeamName › Issues" - 13px, name muted, leaf base (§10.6). */
 .crumbs {
   display: inline-flex;
   align-items: center;

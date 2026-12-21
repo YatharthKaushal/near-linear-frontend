@@ -93,7 +93,7 @@
   --icon-default-color: var(--color-text-title);
 }
 
-/* scroll area — 26px pad with the sticky scroll-fade netting −13px (CAPTURED) */
+/* scroll area - 26px pad with the sticky scroll-fade netting −13px (CAPTURED) */
 .scroll {
   flex: 1;
   min-height: 0;
@@ -151,7 +151,7 @@
   text-overflow: ellipsis;
 }
 .link:hover,
-/* keep the row highlighted while its menu is open (§6.2) — e.g. "More" */
+/* keep the row highlighted while its menu is open (§6.2) - e.g. "More" */
 .link[data-menu-open="true"] {
   background: var(--color-hover-bg);
   color: var(--color-text-base);
@@ -311,16 +311,6 @@
   padding-left: 25px; /* 8 + 19 − 2 → child icon at x=37 (CAPTURED) */
 }
 
-/* Trailing count pill on a team child row (§22 Triage depth). */
-.childCount {
-  margin-left: auto;
-  padding-left: 6px;
-  font-size: var(--font-size-micro);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-faint);
-  font-variant-numeric: tabular-nums;
-}
-
 /* resize handle: 7px hit area at right edge, gradient hairline on hover */
 .resizeHandle {
   position: absolute;
@@ -357,7 +347,7 @@
 /* ================================================================
  * Narrow viewports (≤1023px): off-canvas drawer.
  * At 390px the in-flow 244px panel left ~146px for the content, which
- * clipped every list row — so below the breakpoint the panel slides out of
+ * clipped every list row - so below the breakpoint the panel slides out of
  * view and the spacer that reserved its width collapses.
  * Breakpoint mirrors NARROW_QUERY in shell/sidebarDrawer.ts.
  * ================================================================ */
@@ -398,4 +388,23 @@
   .panel {
     transition-duration: 0s;
   }
+}
+
+/* ---- kept from this app: not in the reference UI ---- */
+
+.link:hover,
+/* keep the row highlighted while its menu is open (§6.2) — e.g. "More" */
+.link[data-menu-open="true"] {
+  background: var(--color-hover-bg);
+  color: var(--color-text-base);
+  --icon-replacement-color: var(--color-text-base);
+}
+
+.childCount {
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-faint);
+  font-variant-numeric: tabular-nums;
 }

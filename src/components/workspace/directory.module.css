@@ -1,7 +1,7 @@
 /*
  * Shared geometry for the workspace-level directories and setup surfaces
- * added in this pass: Members, Teams, Releases, Reviews, Import, Initiatives.
- * Follows the captured page idiom — 57px header band supplied by <Header/>,
+ * added in this pass: Members, Teams, Initiatives.
+ * Follows the captured page idiom - 57px header band supplied by <Header/>,
  * then a centered 960px column with 13px/500 rows on a 44px rhythm.
  * Tokens only; no literal colors.
  */
@@ -85,7 +85,7 @@
   outline-offset: -1px;
 }
 
-/* the clickable part of a row (a real <a href> — status line shows it) */
+/* the clickable part of a row (a real <a href> - status line shows it) */
 .rowLink {
   flex: 1;
   min-width: 0;
@@ -176,7 +176,7 @@
   color: var(--color-orange);
 }
 
-/* Pending-approval row actions — unlike .menuSlot, always visible (an
+/* Pending-approval row actions - unlike .menuSlot, always visible (an
    approve/reject decision shouldn't be hidden behind hover discovery). */
 .approvalActions {
   flex: none;
@@ -185,7 +185,7 @@
   gap: 6px;
 }
 
-/* trailing ⋯ slot — revealed on row hover (§6.1 hover idiom) */
+/* trailing ⋯ slot - revealed on row hover (§6.1 hover idiom) */
 .menuSlot {
   flex: none;
   width: 24px;

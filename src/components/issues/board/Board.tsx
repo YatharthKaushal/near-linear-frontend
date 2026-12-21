@@ -38,12 +38,14 @@ import type {
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { useSyncClient } from "@/lib/data/DataProvider";
+import { applyFilters, useFilters } from "@/lib/issues/filters";
 import { useViewPreference } from "@/lib/issues/viewPrefs";
+import { TAB_CATEGORIES, type IssuesTab } from "@/components/issues/IssueList";
 import { getSelectionStore } from "@/lib/issues/selection";
 import { withoutTriageStates } from "@/lib/issues/triage";
 import { useActivePeekSource } from "@/components/nav/Peek";
 import { EmptyState } from "@/components/ui/EmptyState";
-import type { UUID } from "@/lib/data/types";
+import type { IssueData, UUID } from "@/lib/data/types";
 import { BoardColumn } from "./Column";
 import { BoardCardPreview } from "./Card";
 import { HiddenColumns } from "./HiddenColumns";
@@ -76,13 +78,34 @@ function dropTarget(
 export const Board = observer(function Board({
   teamId,
   viewKey,
+  tab = "all",
 }: {
   teamId: string;
   viewKey: string;
+  /** The page's Active | Backlog | All tab: which status columns belong on the board. */
+  tab?: IssuesTab;
 }) {
   const client = useSyncClient();
   const store = client.store;
   const { pref, update } = useViewPreference(viewKey);
+  const { filters } = useFilters(viewKey);
+
+  /**
+   * The same issues the list shows for this view: the filter chips (a saved view opens as
+   * `?filter=`), then "Show sub-issues". Before this the board ignored both, so a saved view in
+   * board layout showed every issue in the team.
+   */
+  const shown = (issues: IssueData[]): IssueData[] => {
+    const filtered = applyFilters(issues, filters, store);
+    return pref.showSubIssues
+      ? filtered
+      : filtered.filter(
+          (issue) =>
+            issue.parentId === undefined ||
+            store.get("Issue", issue.parentId) === undefined,
+        );
+  };
+  const allowed = TAB_CATEGORIES[tab];
 
   const [activeId, setActiveId] = useState<UUID | null>(null);
   const [overStateId, setOverStateId] = useState<UUID | null>(null);
@@ -118,16 +141,18 @@ export const Board = observer(function Board({
   const hiddenIds = new Set(pref.hiddenColumnIds ?? []);
   // §22: the Triage state is an inbox, not a board column — neither it nor
   // its issues belong here (and it must not turn up under "hidden columns").
-  const columns = withoutTriageStates(store.statesForTeam(teamId)).map((state) => {
-    const issues = store.issuesForState(state.id);
-    const manual = hiddenIds.has(state.id);
-    return {
-      state,
-      issues,
-      manual,
-      hidden: manual || (issues.length === 0 && !showEmpty),
-    };
-  });
+  const columns = withoutTriageStates(store.statesForTeam(teamId))
+    .filter((state) => allowed === null || allowed.has(state.category))
+    .map((state) => {
+      const issues = shown(store.issuesForState(state.id));
+      const manual = hiddenIds.has(state.id);
+      return {
+        state,
+        issues,
+        manual,
+        hidden: manual || (issues.length === 0 && !showEmpty),
+      };
+    });
   const visible = columns.filter((column) => !column.hidden);
   const hidden = columns.filter((column) => column.hidden);
 
@@ -220,7 +245,9 @@ export const Board = observer(function Board({
     if (target.overIssueId === undefined || target.overIssueId === issue.id) {
       return;
     }
-    const columnIssues = store.issuesForState(issue.stateId);
+    // The cards as drawn (filters applied), so the drop lands between the neighbours you see.
+    const columnIssues =
+      columns.find((column) => column.state.id === issue.stateId)?.issues ?? [];
     const oldIndex = columnIssues.findIndex((i) => i.id === issue.id);
     const newIndex = columnIssues.findIndex((i) => i.id === target.overIssueId);
     if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
@@ -253,7 +280,7 @@ export const Board = observer(function Board({
 
   // A team with no workflow statuses has no board to draw. Every team created
   // through the app gets six, so this is the "someone deleted them all" case.
-  if (columns.length === 0) {
+  if (withoutTriageStates(store.statesForTeam(teamId)).length === 0) {
     return (
       <div className={styles.boardEmpty}>
         <EmptyState heading="This team has no statuses">

@@ -1,5 +1,5 @@
 /*
- * Avatar — MASTER_PROMPT.md §7.7 (CAPTURED).
+ * Avatar - MASTER_PROMPT.md §7.7 (CAPTURED).
  * Square container with round content; sizes 16/18/22/24/28/32/44;
  * initials 8–11px white on LCH-tinted bg; image cover when src given.
  */
@@ -31,4 +31,19 @@
 
 .initials {
   display: block;
+}
+
+/* AvatarStack: several assignees, each overlapping the one before by ~30%. */
+.stack {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.stack > .avatar {
+  box-shadow: 0 0 0 1.5px var(--color-bg-surface);
+}
+
+.stack > .avatar + .avatar {
+  margin-left: calc(var(--avatar-size, 24px) * -0.3);
 }

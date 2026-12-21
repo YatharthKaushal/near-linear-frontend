@@ -23,6 +23,7 @@
  * the sidebar does not link to yet.
  */
 
+import { useAuth } from "@/lib/auth/AuthContext";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -211,6 +212,7 @@ export const TeamHomeView = observer(function TeamHomeView({
 }) {
   const store = useStore();
   const client = useSyncClient();
+  const canManageTeams = useAuth().can("team:manage");
   const [tab, setTab] = useState<TeamHomeTab>("overview");
   const [resourceOpen, setResourceOpen] = useState(false);
 
@@ -506,15 +508,24 @@ export const TeamHomeView = observer(function TeamHomeView({
             <Icon name="Invite" size={14} />
             Open member directory
           </Link>
-          <Button
-            size={28}
-            onClick={() => {
-              setTeamMembership(client, team, CURRENT_USER_ID, !joined);
-              showToast(joined ? `Left ${team.name}` : `Joined ${team.name}`);
-            }}
-          >
-            {joined ? "Leave team" : "Join team"}
-          </Button>
+          {/* Team membership is assigned by admins (the server requires team:manage). */}
+          {canManageTeams ? (
+            <>
+              <Link href={`/${workspace}/settings/teams/${team.key}#team-members`} className={styles.linkButton}>
+                <Icon name="DisplayOptions" size={14} />
+                Add or remove members
+              </Link>
+              <Button
+                size={28}
+                onClick={() => {
+                  setTeamMembership(client, team, CURRENT_USER_ID, !joined);
+                  showToast(joined ? `Left ${team.name}` : `Joined ${team.name}`);
+                }}
+              >
+                {joined ? "Leave team" : "Join team"}
+              </Button>
+            </>
+          ) : null}
         </div>
       </div>
     );

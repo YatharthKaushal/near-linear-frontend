@@ -85,6 +85,22 @@ export const adminApi = {
   updateRole: (id: string, input: { name?: string; description?: string; attributeKeys?: string[] }) =>
     request<AdminRole>(`/admin/roles/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
   deleteRole: (id: string) => request<{ deleted: boolean }>(`/admin/roles/${id}`, { method: "DELETE" }),
+  /** Turns someone's access off (membership `removed`, sessions ended); nothing is deleted. */
+  deactivateMember: (userId: string) =>
+    request<{ userId: string; status: string }>(`/admin/members/${userId}/deactivate`, { method: "POST" }),
+  /** Gives a deactivated person their access back, with the roles and places they had. */
+  reactivateMember: (userId: string) =>
+    request<{ userId: string; status: string }>(`/admin/members/${userId}/reactivate`, { method: "POST" }),
+  /**
+   * The only way a member's role changes. `UserData.role` is a read-only mirror of the server's
+   * role assignment; the backend drops it from any sync update. The new label arrives back through
+   * the sync stream as a normal User update.
+   */
+  setMemberRole: (userId: string, role: "admin" | "member" | "guest") =>
+    request<{ userId: string; role: string }>(`/admin/members/${userId}/role`, {
+      method: "POST",
+      body: JSON.stringify({ role }),
+    }),
   getUserRoles: (userId: string) =>
     request<
       { roleId: string; roleName: string; isSystem: boolean; scopeTeamId?: string; scopeProjectId?: string }[]

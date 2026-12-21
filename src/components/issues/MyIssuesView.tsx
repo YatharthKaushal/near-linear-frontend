@@ -333,8 +333,11 @@ const IssueRow = observer(function IssueRow({
   );
 });
 
-/** Cross-team board card: no DnD (sortOrder is per-team), real link + menu. */
-const MyIssueCard = observer(function MyIssueCard({
+/**
+ * Cross-team board card: a real link + menu, no manual reordering (sortOrder is per-team). Also
+ * the card of the project board (board/GroupBoard.tsx), which may drag it between columns.
+ */
+export const MyIssueCard = observer(function MyIssueCard({
   issue,
   workspace,
 }: {

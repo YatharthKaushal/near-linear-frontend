@@ -23,7 +23,7 @@ export const TEAM_KEY_MAX = 5;
 const KEY_SHAPE = /^[A-Z][A-Z0-9]{1,4}$/;
 
 /**
- * The six statuses every new team starts with — the SAME category + color
+ * The six statuses every new team starts with - the SAME category + color
  * mapping the fixtures seed (src/lib/data/fixtures.ts STATE_SEEDS). Kept
  * here rather than imported so the UI bundle does not pull in the fixture
  * data set; the two lists must stay identical.
@@ -101,7 +101,7 @@ export function deriveTeamKey(name: string): string {
  * Identifier for the team a NEW WORKSPACE auto-creates (§17.2 "a default team
  * is created with the workspace name"). The captured behaviour takes the first
  * three letters of the name rather than its initials, so "Acme" and
- * "Acme Labs" both land on `ACM` — that is the prefix people expect to see on
+ * "Acme Labs" both land on `ACM` - that is the prefix people expect to see on
  * their very first issue. `deriveTeamKey` above stays the rule for teams a
  * user adds later ("Growth Team" → `GT`).
  */
@@ -150,7 +150,7 @@ export function validateTeamKey(
   return null;
 }
 
-/** Local id allocator — crypto.randomUUID when available, else a sortable stub. */
+/** Local id allocator - crypto.randomUUID when available, else a sortable stub. */
 export function newId(prefix: string): UUID {
   const c = typeof globalThis.crypto !== "undefined" ? globalThis.crypto : undefined;
   if (c !== undefined && typeof c.randomUUID === "function") return c.randomUUID();
@@ -162,7 +162,7 @@ export interface NewTeamInput {
   key: string;
   icon: string;
   color: string;
-  /** Members of the new team — the creator is added automatically. */
+  /** Members of the new team - the creator is added automatically. */
   memberIds?: UUID[];
 }
 
@@ -221,28 +221,55 @@ export function createTeam(
   return team;
 }
 
-/** Membership helpers — `undefined` memberIds means "everyone" (pre-v4 rows). */
+/** Membership helpers - `undefined` memberIds means "everyone" (pre-v4 rows). */
 export function isTeamMember(team: TeamData, userId: UUID): boolean {
   return team.memberIds === undefined || team.memberIds.includes(userId);
 }
 
+/** Everyone on the team: its member list, or every workspace user when it is open to everyone. */
+export function teamMemberIds(store: SyncStore, team: TeamData): UUID[] {
+  return team.memberIds ?? store.all("User").map((user) => user.id);
+}
+
+/**
+ * Adds or removes one person. A team open to everyone becomes an explicit list the first time
+ * someone is taken off it (everyone, minus them), the same rule the backend's access service uses;
+ * starting from `[]` instead would have emptied the team.
+ */
 export function setTeamMembership(
   client: SyncClient,
   team: TeamData,
   userId: UUID,
   member: boolean,
 ): void {
-  const current = team.memberIds ?? [];
+  const current = teamMemberIds(client.store, team);
   const next = member
     ? Array.from(new Set([...current, userId]))
     : current.filter((id) => id !== userId);
   client.queue.enqueue("update", "Team", team.id, { memberIds: next });
 }
 
-/** Deleting a team takes its workflow states with it (no orphan rows). */
+/**
+ * What deleting a team takes with it, for the confirmation: its issues, the projects that belong
+ * to it alone (deleted), and the projects it shares with other teams (kept, unlinked from it).
+ */
+export function teamDeletionImpact(
+  store: SyncStore,
+  team: TeamData,
+): { issues: number; deletedProjects: string[]; sharedProjects: string[] } {
+  const projects = store.all("Project").filter((project) => project.teamIds.includes(team.id));
+  return {
+    issues: store.all("Issue").filter((issue) => issue.teamId === team.id).length, // archived too
+    deletedProjects: projects.filter((p) => p.teamIds.every((id) => id === team.id)).map((p) => p.name),
+    sharedProjects: projects.filter((p) => p.teamIds.some((id) => id !== team.id)).map((p) => p.name),
+  };
+}
+
+/**
+ * Deleting a team needs `team:delete`. The server does the cascade (sync-engine/cascade.ts): the
+ * team's issues, its statuses, cycles, labels and documents, and the projects that belong to it
+ * alone all go, and each removal reaches this client as its own delete.
+ */
 export function deleteTeam(client: SyncClient, team: TeamData): void {
-  for (const state of client.store.statesForTeam(team.id)) {
-    client.queue.enqueue("delete", "WorkflowState", state.id);
-  }
   client.queue.enqueue("delete", "Team", team.id);
 }

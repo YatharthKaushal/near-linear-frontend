@@ -1,5 +1,5 @@
 /*
- * Team Home — MASTER_PROMPT.md §10.6, video-timeline-1 f0030.
+ * Team Home - MASTER_PROMPT.md §10.6, video-timeline-1 f0030.
  * Breadcrumb chip + star + ⋯ in the 57px band, pill tabs below, a centered
  * 720px content column, and a 280px right rail of §7.8 cards.
  * Tokens only; cursor stays the default arrow (§2.4 pointer policy).
@@ -118,7 +118,7 @@
   align-items: stretch;
 }
 
-/* Paired with shell .contentScroller — row flex children need min-width: 0. */
+/* Paired with shell .contentScroller - row flex children need min-width: 0. */
 .scroller {
   min-width: 0;
 }
@@ -157,7 +157,7 @@
   text-overflow: ellipsis;
 }
 
-/* "Add a description…" affordance under the hero — and, once the team has
+/* "Add a description…" affordance under the hero - and, once the team has
    one, the rendered description itself (same box, so the swap to the
    textarea below does not shift the layout). */
 .descriptionPlaceholder {
@@ -318,6 +318,15 @@
   outline: var(--focus-ring-outline);
   outline-offset: 1px;
   border-radius: var(--control-border-radius);
+}
+
+/* "Edited 2d ago" trailing a document row, where a link row has its remove button. */
+.resourceMeta {
+  flex: none;
+  padding-right: 4px;
+  font-size: var(--font-size-mini);
+  color: var(--color-text-faint);
+  white-space: nowrap;
 }
 
 /* ---- members tab ---- */

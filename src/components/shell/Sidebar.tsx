@@ -7,6 +7,7 @@ import { observer } from "mobx-react-lite";
 import { Icon } from "@/components/icons/Icon";
 import { openCreateIssue } from "@/components/issues/CreateIssueModal";
 import { HelpMenu } from "@/components/nav/HelpMenu";
+import { openCommandPalette } from "@/components/nav/CommandPalette";
 import { JoinTeamMenu } from "@/components/nav/JoinTeamMenu";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { SidebarMoreMenu } from "@/components/nav/MoreMenu";
@@ -54,7 +55,7 @@ export const Sidebar = observer(function Sidebar({
   const pathname = usePathname();
   const client = useSyncClient();
   const store = client.store;
-  const { can } = useAuth();
+  const { can, seesAll } = useAuth();
   const canManageTeams = can("team:manage");
   const ready = client.status !== "booting";
   const [resizing, setResizing] = useState(false);
@@ -76,7 +77,7 @@ export const Sidebar = observer(function Sidebar({
    */
   const teams: SidebarTeam[] = store
     .all("Team")
-    .filter((team) => isTeamMember(team, CURRENT_USER_ID))
+    .filter((team) => seesAll || isTeamMember(team, CURRENT_USER_ID))
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((team) => ({
@@ -192,6 +193,8 @@ export const Sidebar = observer(function Sidebar({
               type="button"
               className={styles.topIconBtn}
               aria-label="Search workspace"
+              title="Search (/)"
+              onClick={() => openCommandPalette("search")}
             >
               <Icon name="Search" size={14} />
             </button>
@@ -411,16 +414,22 @@ export const Sidebar = observer(function Sidebar({
                 {/* Belonging to no team is a real (if rare) state — booting,
                     or every team left. Never a dead end. */}
                 {teams.length === 0 && ready ? (
-                  <button
-                    type="button"
-                    className={styles.link}
-                    onClick={() => openCreateTeamDialog()}
-                  >
-                    <span className={styles.linkIcon}>
-                      <Icon name="Plus" size={14} />
+                  canManageTeams ? (
+                    <button
+                      type="button"
+                      className={styles.link}
+                      onClick={() => openCreateTeamDialog()}
+                    >
+                      <span className={styles.linkIcon}>
+                        <Icon name="Plus" size={14} />
+                      </span>
+                      Create a team
+                    </button>
+                  ) : (
+                    <span className={styles.link} aria-disabled="true">
+                      Ask an admin to add you to a team
                     </span>
-                    Create a team
-                  </button>
+                  )
                 ) : null}
               </div>
             </div>

@@ -11,7 +11,8 @@
  * renders equivalent rows against `store.issuesForProject` while REUSING the
  * shared machinery around them: `useFilters`/`applyFilters`, the issue
  * `useViewPreference` (grouping + ordering) and the same FilterBar /
- * DisplayOptions surfaces the team list mounts.
+ * DisplayOptions surfaces the team list mounts. In board layout the same
+ * groups become the columns of a cross-team board (board/GroupBoard.tsx).
  *
  * `useSearchParams` opts its subtree out of static prerendering, so the body
  * sits under its own <Suspense> boundary.
@@ -30,14 +31,19 @@ import { StatusIcon, PriorityIcon } from "@/components/icons/StatusIcon";
 import { Avatar } from "@/components/ui/Avatar";
 import { AddFilterButton, FilterBar } from "@/components/issues/FilterBar";
 import { DisplayOptionsButton } from "@/components/issues/DisplayOptions";
+import { GroupBoard } from "@/components/issues/board/GroupBoard";
 import { projectIconFor } from "@/components/projects/glyphs";
 import { applyFilters, useFilters } from "@/lib/issues/filters";
 import { withoutTriageIssues } from "@/lib/issues/triage";
 import { useViewPreference } from "@/lib/issues/viewPrefs";
+import { useShortcut } from "@/lib/keyboard";
+import { showToast } from "@/lib/toast";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { useStore, useSyncClient } from "@/lib/data/DataProvider";
 import { CATEGORY_ORDER } from "@/lib/data/store";
 import type { IssueData, Priority, StateCategory } from "@/lib/data/types";
 import shellStyles from "@/components/shell/shell.module.css";
+import listStyles from "@/components/issues/issuelist.module.css";
 import styles from "@/components/projects/overview.module.css";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -135,11 +141,17 @@ const ProjectIssuesBody = observer(function ProjectIssuesBody({
   viewKey: string;
 }) {
   const store = useStore();
+  const client = useSyncClient();
+  const { canInProject } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { pref } = useViewPreference(viewKey);
   const { filters } = useFilters(viewKey);
+  const board = pref.layout === "board";
+  // A board is its columns: every status and priority column shows even when empty, so there is
+  // always somewhere to drag a card to.
+  const showEmpty = pref.showEmptyGroups || board;
 
   const project = store.get("Project", projectId);
   const milestoneScope = searchParams.get(MILESTONE_PARAM);
@@ -223,7 +235,7 @@ const ProjectIssuesBody = observer(function ProjectIssuesBody({
         icon: <PriorityIcon priority={priority} size={14} />,
         issues: ordered.filter((issue) => issue.priority === priority),
       }))
-      .filter((group) => group.issues.length > 0 || pref.showEmptyGroups);
+      .filter((group) => group.issues.length > 0 || showEmpty);
   } else if (pref.grouping === "status") {
     groups = CATEGORY_ORDER.filter((category) => category !== "triage").map((category) => ({
       key: category,
@@ -234,11 +246,11 @@ const ProjectIssuesBody = observer(function ProjectIssuesBody({
       issues: ordered.filter(
         (issue) => store.get("WorkflowState", issue.stateId)?.category === category,
       ),
-    })).filter((group) => group.issues.length > 0 || pref.showEmptyGroups);
+    })).filter((group) => group.issues.length > 0 || showEmpty);
   } else {
     groups =
       ordered.length > 0
-        ? [{ key: "all", label: "", icon: null, issues: ordered }]
+        ? [{ key: "all", label: board ? "All issues" : "", icon: null, issues: ordered }]
         : [];
   }
 
@@ -246,26 +258,67 @@ const ProjectIssuesBody = observer(function ProjectIssuesBody({
   const narrowed =
     milestoneScope !== null || filters.some((filter) => filter.values.length > 0);
 
+  const scopeBar = milestoneScope !== null ? (
+    <div className={styles.scopeBar}>
+      <span className={styles.scopeChip}>
+        <Icon name="MilestoneNone" size={14} />
+        {scopedMilestone?.name ?? "No milestone"}
+        <button
+          type="button"
+          className={styles.scopeClear}
+          aria-label="Clear milestone filter"
+          onClick={clearScope}
+        >
+          <svg width={10} height={10} viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2.71 2.71a.7.7 0 0 1 .99 0L6 5.01l2.3-2.3a.7.7 0 1 1 .99.99L6.99 6l2.3 2.3a.7.7 0 1 1-.99.99L6 6.99l-2.3 2.3a.7.7 0 0 1-.99-.99L5.01 6l-2.3-2.3a.7.7 0 0 1 0-.99Z" fill="currentColor" />
+          </svg>
+        </button>
+      </span>
+    </div>
+  ) : null;
+
+  /**
+   * What dropping a board card on another column changes. A project's issues can come from several
+   * teams, so a status column is a category and the card takes its own team's first status in it.
+   * Undefined (no dragging) without issue:update here, or when the board has a single column.
+   */
+  const moveTo =
+    canInProject("issue:update", projectId) && pref.grouping !== "none"
+      ? (issue: IssueData, key: string): void => {
+          if (pref.grouping === "status") {
+            const state = store.statesForTeam(issue.teamId).find((s) => s.category === key);
+            if (state === undefined) {
+              const teamName = store.get("Team", issue.teamId)?.name ?? "This team";
+              showToast(`${teamName} has no ${CATEGORY_FALLBACK[key as StateCategory]} status`);
+              return;
+            }
+            client.mutate.updateIssue(issue.id, { stateId: state.id });
+          } else if (pref.grouping === "priority") {
+            client.mutate.updateIssue(issue.id, { priority: Number(key) as Priority });
+          } else if (pref.grouping === "assignee") {
+            // Wire `null` clears the field (see AssigneePicker).
+            client.mutate.updateIssue(issue.id, {
+              assigneeId: key === "unassigned" ? (null as unknown as string) : key,
+            });
+          }
+        }
+      : undefined;
+
+  if (board && groups.length > 0) {
+    return (
+      <>
+        {scopeBar}
+        <FilterBar viewKey={viewKey} />
+        <div className={listStyles.boardArea}>
+          <GroupBoard groups={groups} workspace={workspace} onMove={moveTo} />
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
-      {milestoneScope !== null ? (
-        <div className={styles.scopeBar}>
-          <span className={styles.scopeChip}>
-            <Icon name="MilestoneNone" size={14} />
-            {scopedMilestone?.name ?? "No milestone"}
-            <button
-              type="button"
-              className={styles.scopeClear}
-              aria-label="Clear milestone filter"
-              onClick={clearScope}
-            >
-              <svg width={10} height={10} viewBox="0 0 12 12" aria-hidden="true">
-                <path d="M2.71 2.71a.7.7 0 0 1 .99 0L6 5.01l2.3-2.3a.7.7 0 1 1 .99.99L6.99 6l2.3 2.3a.7.7 0 1 1-.99.99L6 6.99l-2.3 2.3a.7.7 0 0 1-.99-.99L5.01 6l-2.3-2.3a.7.7 0 0 1 0-.99Z" fill="currentColor" />
-              </svg>
-            </button>
-          </span>
-        </div>
-      ) : null}
+      {scopeBar}
 
       <FilterBar viewKey={viewKey} />
 
@@ -315,6 +368,21 @@ export const ProjectIssuesView = observer(function ProjectIssuesView({
   const base = `/${workspace}/project/${slug}`;
   const booting = project === undefined && client.status === "booting";
   const viewKey = `project/${slug}/issues`;
+  const { pref, update } = useViewPreference(viewKey);
+
+  const toggleLayout = (): void => {
+    update({ layout: pref.layout === "board" ? "list" : "board" });
+  };
+
+  useShortcut(
+    {
+      id: `project-issues:${viewKey}:layout-toggle`,
+      keys: "mod+b",
+      description: "Toggle list or board layout",
+      handler: toggleLayout,
+    },
+    [viewKey],
+  );
 
   const breadcrumb = (
     <nav className={styles.crumbs} aria-label="Breadcrumb">
@@ -369,6 +437,12 @@ export const ProjectIssuesView = observer(function ProjectIssuesView({
           <AddFilterButton viewKey={viewKey} />
         </Suspense>
         <DisplayOptionsButton viewKey={viewKey} />
+        <IconButton
+          label={pref.layout === "board" ? "Switch to list layout" : "Switch to board layout"}
+          onClick={toggleLayout}
+        >
+          <Icon name="SidePanel" size={14} />
+        </IconButton>
       </>
     ) : undefined;
 

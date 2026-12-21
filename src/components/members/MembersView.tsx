@@ -97,11 +97,38 @@ export const MembersView = observer(function MembersView(): JSX.Element {
     }
   };
   const [pendingMembers, setPendingMembers] = useState<AdminMember[] | null>(null);
+  const [deactivatedMembers, setDeactivatedMembers] = useState<AdminMember[] | null>(null);
+  const [deactivating, setDeactivating] = useState<UserData | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const reloadPending = useCallback(async () => {
     if (!canApprove) return;
-    setPendingMembers(await adminApi.listPendingMembers("pending"));
+    const [waiting, deactivated] = await Promise.all([
+      adminApi.listPendingMembers("pending"),
+      adminApi.listPendingMembers("removed"),
+    ]);
+    setPendingMembers(waiting);
+    setDeactivatedMembers(deactivated);
   }, [canApprove]);
+
+  const setActive = async (userId: string, name: string, active: boolean): Promise<void> => {
+    setBusy(true);
+    try {
+      if (active) await adminApi.reactivateMember(userId);
+      else await adminApi.deactivateMember(userId);
+      showToast(
+        active
+          ? `${name} is active again, with the access they had before`
+          : `Deactivated ${name}. They're signed out and can't get in until reactivated.`,
+      );
+      setDeactivating(null);
+      await reloadPending();
+    } catch (err) {
+      showToast(err instanceof AdminApiError ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     void reloadPending();
@@ -148,19 +175,29 @@ export const MembersView = observer(function MembersView(): JSX.Element {
     el.focus({ preventScroll: true });
   });
 
+  // People still waiting for approval are listed under Pending approvals, and deactivated people
+  // under Deactivated; neither is a member right now.
+  const hiddenIds = new Set([
+    ...(pendingMembers ?? []).map((member) => member.userId),
+    ...(deactivatedMembers ?? []).map((member) => member.userId),
+  ]);
   const members = store
     .all("User")
-    .slice()
+    .filter((user) => !hiddenIds.has(user.id))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
   const invites = store
     .all("Invite")
     .filter((invite) => invite.status === "pending")
     .sort((a, b) => a.email.localeCompare(b.email));
 
-  const changeRole = (user: UserData, role: WorkspaceRole): void => {
+  const changeRole = async (user: UserData, role: WorkspaceRole): Promise<void> => {
     if (roleOf(user) === role) return;
-    client.queue.enqueue("update", "User", user.id, { role });
-    showToast(`${user.displayName} is now ${ROLE_LABEL[role].toLowerCase()}`);
+    try {
+      await adminApi.setMemberRole(user.id, role);
+      showToast(`${user.displayName} is now ${ROLE_LABEL[role].toLowerCase()}`);
+    } catch (err) {
+      showToast(err instanceof AdminApiError ? err.message : "Something went wrong.");
+    }
   };
 
   const removeMember = (user: UserData): void => {
@@ -219,10 +256,15 @@ export const MembersView = observer(function MembersView(): JSX.Element {
         submenu: ROLE_OPTIONS.map((option) => ({
           label: option.label,
           checked: roleOf(user) === option.value,
-          onSelect: () => changeRole(user, option.value),
+          onSelect: () => void changeRole(user, option.value),
         })),
       },
       { type: "separator" },
+      {
+        label: isSelf ? "Deactivate (that's you)" : "Deactivate",
+        disabled: isSelf || !canApprove,
+        onSelect: () => setDeactivating(user),
+      },
       {
         label: isSelf ? "Remove from workspace (that's you)" : "Remove from workspace",
         disabled: isSelf,
@@ -318,6 +360,48 @@ export const MembersView = observer(function MembersView(): JSX.Element {
                     </span>
                   </div>
                 ))}
+              </div>
+            </>
+          ) : null}
+
+          {canApprove && deactivatedMembers !== null && deactivatedMembers.length > 0 ? (
+            <>
+              <div className={styles.sectionTitle}>
+                Deactivated <span className={styles.count}>{deactivatedMembers.length}</span>
+              </div>
+              <div className={styles.table} role="table" aria-label="Deactivated members">
+                {deactivatedMembers.map((member) => {
+                  const name = member.user?.displayName ?? member.user?.email ?? member.userId;
+                  return (
+                    <div className={styles.row} key={member.userId} role="row">
+                      <span className={styles.cellMain} role="cell">
+                        <Avatar
+                          initials={member.user?.initials ?? "?"}
+                          color={member.user?.avatarColor ?? "#8a8f98"}
+                          size={24}
+                        />
+                        <span className={styles.stack}>
+                          <span className={styles.name}>{name}</span>
+                          <span className={styles.sub}>{member.user?.email ?? ""}</span>
+                        </span>
+                      </span>
+                      <span className={styles.cellWide} role="cell">
+                        <span className={styles.chipPending}>Deactivated</span>
+                      </span>
+                      <span className={styles.cellDate} role="cell" />
+                      <span className={styles.approvalActions}>
+                        <Button
+                          variant="secondary"
+                          size={28}
+                          disabled={busy}
+                          onClick={() => void setActive(member.userId, name, true)}
+                        >
+                          Reactivate
+                        </Button>
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </>
           ) : null}
@@ -494,6 +578,43 @@ export const MembersView = observer(function MembersView(): JSX.Element {
             }}
           >
             Remove
+          </Button>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={deactivating !== null}
+        onOpenChange={(next) => {
+          if (!next) setDeactivating(null);
+        }}
+        width={440}
+        label="Deactivate member"
+      >
+        <div className={styles.dialogHeader}>
+          <span className={styles.dialogTitle}>
+            Deactivate {deactivating?.displayName ?? "member"}?
+          </span>
+        </div>
+        <div className={styles.dialogBody}>
+          <span className={styles.dialogSub}>
+            {deactivating?.email} is signed out everywhere and can&apos;t get in until you
+            reactivate them. Their roles, teams, projects and work are kept. Removing deletes
+            the account for good.
+          </span>
+        </div>
+        <div className={styles.dialogFooter}>
+          <Button variant="secondary" size={32} onClick={() => setDeactivating(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size={32}
+            disabled={busy}
+            onClick={() => {
+              if (deactivating !== null) void setActive(deactivating.id, deactivating.displayName, false);
+            }}
+          >
+            Deactivate
           </Button>
         </div>
       </Dialog>

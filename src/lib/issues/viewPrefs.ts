@@ -42,14 +42,15 @@ export function setCurrentUserId(id: string): void {
 export type ViewPrefConfig = Omit<ViewPreferenceData, "id" | "userId" | "viewKey">;
 
 /**
- * Captured default display configuration (§11.1): list layout grouped by
- * status, ordered by priority, default-active display property chips.
+ * Default display configuration (§11.1): board layout (the capture's default
+ * was list), grouped by status, ordered by priority, default-active display
+ * property chips. A view someone already saved keeps its own layout.
  * "milestone" is active here (deviation from the §11.1 capture, where it is
  * inactive) — the reference card/row chip parity shots show the milestone
  * chip ("M3") out of the box, so the default view must render it.
  */
 export const DEFAULT_VIEW_PREF: ViewPrefConfig = {
-  layout: "list",
+  layout: "board",
   grouping: "status",
   subGrouping: "none",
   ordering: "priority",

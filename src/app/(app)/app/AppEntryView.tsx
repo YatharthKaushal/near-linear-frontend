@@ -76,8 +76,11 @@ export function AppEntryView() {
   if (status === "authenticated" && membershipStatus === "pending") {
     return <MembershipNotice mode="pending" onLogout={() => void logout()} />;
   }
-  if (status === "authenticated" && (membershipStatus === "rejected" || membershipStatus === "removed")) {
+  if (status === "authenticated" && membershipStatus === "rejected") {
     return <MembershipNotice mode="rejected" onLogout={() => void logout()} />;
+  }
+  if (status === "authenticated" && membershipStatus === "removed") {
+    return <MembershipNotice mode="deactivated" onLogout={() => void logout()} />;
   }
 
   return (
@@ -101,6 +104,10 @@ const MEMBERSHIP_COPY = {
   rejected: {
     title: "Access not granted",
     body: "An admin didn't approve your membership in this workspace. If you think that's a mistake, reach out to whoever invited you.",
+  },
+  deactivated: {
+    title: "Your access is turned off",
+    body: "An admin has deactivated your account in this workspace. Your work is kept. Ask an admin to reactivate you if you need access again.",
   },
 } as const;
 

@@ -1,5 +1,5 @@
 /*
- * Settings chrome + list-view geometry — CAPTURED
+ * Settings chrome + list-view geometry - CAPTURED
  * (docs/analysis/capture-preferences.md §1, §6; MASTER_PROMPT §7.8, §10.9).
  *
  * Settings replaces the normal app chrome: settings sidebar (244px) + floating
@@ -76,7 +76,6 @@
   justify-content: center; /* CAPTURED: 640px column centred in the card */
 }
 
-.content[data-mcp="true"] { max-width: 900px; }
 .content {
   width: 100%;
   max-width: 640px;
@@ -710,7 +709,7 @@
 }
 
 /* ================================================================
- * Narrow viewports (≤1023px) — settings sidebar becomes a drawer.
+ * Narrow viewports (≤1023px) - settings sidebar becomes a drawer.
  * Mirrors the app shell's treatment; breakpoint is NARROW_QUERY in
  * components/shell/sidebarDrawer.ts.
  * ================================================================ */
@@ -779,7 +778,7 @@
 }
 
 /* Below ~560px a label + a 125px control side by side leaves the label two
-   words per line. Stack them instead — the control keeps its own width. */
+   words per line. Stack them instead - the control keeps its own width. */
 @media (max-width: 560px) {
   .row {
     flex-direction: column;
@@ -794,3 +793,63 @@
     width: 100%;
   }
 }
+
+/* ---------- Members & access ---------- */
+
+.memberRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.memberRow .rowLabel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.memberRow .pillTag {
+  height: 18px;
+  padding: 0 6px;
+}
+
+.accessSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  font-size: var(--font-size-mini);
+  line-height: 17px;
+  color: var(--color-text-muted);
+}
+.accessSummary strong {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-base);
+}
+
+/* ---------- Role editor: permissions grouped by area ---------- */
+
+.permissionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-thin);
+}
+.permissionGroupTitle {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-title, var(--color-text-base));
+}
+.sectionLevelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+/* ---- kept from this app: not in the reference UI ---- */
+
+.content[data-mcp="true"] { max-width: 900px; }

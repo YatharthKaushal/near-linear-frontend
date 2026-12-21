@@ -73,6 +73,8 @@ interface AuthContextValue {
    * Affordance only - the server decides.
    */
   canInProject: (attributeKey: string, projectId: string) => boolean;
+  /** Holds `workspace:see_all` workspace-wide (admins): reads every team and project, on or off it. */
+  seesAll: boolean;
   signup: (email: string, password: string, name?: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   /**
@@ -391,6 +393,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   }, [applySignedOut, scheduleRenew]);
 
   const can = useCallback((attributeKey: string) => permissions.includes(attributeKey), [permissions]);
+  const seesAll = workspacePermissions.includes("workspace:see_all");
   const canInProject = useCallback(
     (attributeKey: string, projectId: string) =>
       workspacePermissions.includes(attributeKey) || (projectPermissions[projectId] ?? []).includes(attributeKey),
@@ -406,6 +409,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       membershipStatus,
       can,
       canInProject,
+      seesAll,
       signup,
       login,
       acceptInvite,
@@ -422,6 +426,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       membershipStatus,
       can,
       canInProject,
+      seesAll,
       signup,
       login,
       acceptInvite,

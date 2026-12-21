@@ -66,7 +66,7 @@ export type IssuesTab = "active" | "backlog" | "all";
 /** Tab → visible workflow-state categories (null = everything). */
 // §22: "triage" is deliberately absent from every tab — a triage arrival is
 // not workflow yet, it lives in the team's Triage inbox until it is accepted.
-const TAB_CATEGORIES: Record<IssuesTab, ReadonlySet<StateCategory> | null> = {
+export const TAB_CATEGORIES: Record<IssuesTab, ReadonlySet<StateCategory> | null> = {
   active: new Set<StateCategory>(["unstarted", "started"]),
   backlog: new Set<StateCategory>(["backlog"]),
   all: null,
