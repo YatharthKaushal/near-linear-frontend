@@ -32,6 +32,7 @@ import { useSyncClient } from "@/lib/data/DataProvider";
 import { CURRENT_USER_ID } from "@/lib/issues/viewPrefs";
 import { fetchInviteLink } from "@/lib/invites/inviteLink";
 import { copyToClipboard, showToast } from "@/lib/toast";
+import { isTeamMember, setTeamMembership } from "@/lib/workspace/teams";
 import type { UserData, WorkspaceRole } from "@/lib/data/types";
 import {
   ROLE_LABEL,
@@ -153,9 +154,37 @@ export const MembersView = observer(function MembersView(): JSX.Element {
     showToast(`Removed ${user.displayName} from the workspace`);
   };
 
+  // Team membership drives each person's sidebar ("Your teams"), and until now only the person
+  // themself could change it. Admins with team:manage can place anyone on a team from here.
+  const canManageTeams = can("team:manage");
+  const teamItems = (user: UserData): MenuItem[] =>
+    store
+      .all("Team")
+      .slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((team) => ({
+        label: `${team.name} (${team.key})`,
+        checked: isTeamMember(team, user.id),
+        // A team with no member list means "everyone" (pre-v4 rows); leave those alone.
+        disabled: team.memberIds === undefined,
+        closeOnSelect: false,
+        onSelect: () => {
+          const joining = !isTeamMember(team, user.id);
+          setTeamMembership(client, team, user.id, joining);
+          showToast(
+            joining
+              ? `Added ${user.displayName} to ${team.name}`
+              : `Removed ${user.displayName} from ${team.name}`,
+          );
+        },
+      }));
+
   const menuFor = (user: UserData): MenuItem[] => {
     const isSelf = user.id === CURRENT_USER_ID;
     return [
+      ...(canManageTeams && store.all("Team").length > 0
+        ? [{ label: "Teams", submenu: teamItems(user) } satisfies MenuItem]
+        : []),
       {
         label: "Change role",
         submenu: ROLE_OPTIONS.map((option) => ({
