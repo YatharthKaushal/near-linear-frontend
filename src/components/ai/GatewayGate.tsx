@@ -63,7 +63,7 @@ export function GatewayGate({ need, children }: { need: Need; children: (me: Gat
         <strong>{e.notConnected ? "The AI gateway is not connected" : e.status === 401 ? "Sign in again to manage AI access" : "Could not load AI settings"}</strong>
         <p className={s.note}>
           {e.notConnected
-            ? "This deployment has no AI gateway wired up yet. An administrator needs to run the gateway service and set AI_GATEWAY_ORIGIN for this app (see services/ai-gateway/README.md)."
+            ? "This deployment has no AI gateway wired up yet. An administrator needs to run the gateway service (in the backend repository, under services/ai-gateway) and either set AI_GATEWAY_ORIGIN for this app or route /api/ai/ to it in the reverse proxy."
             : e.message}
         </p>
         <div className={s.buttons}>

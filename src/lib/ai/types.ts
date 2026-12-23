@@ -1,6 +1,6 @@
 /**
- * Shapes returned by the AI gateway's console API (services/ai-gateway/src/console.ts).
- * Kept by hand rather than imported: the gateway is a separate service with its own package.
+ * Shapes returned by the AI gateway's console API (near-linear-backend: services/ai-gateway/src/console.ts).
+ * Kept by hand rather than imported: the gateway is a separate service in the backend repository.
  */
 
 export type ProviderId = "anthropic" | "openai" | "google";

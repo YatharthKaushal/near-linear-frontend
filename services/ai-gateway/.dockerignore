@@ -1,9 +1,0 @@
-node_modules
-data
-test
-docs
-.env
-.env.*
-*.db
-*.db-shm
-*.db-wal

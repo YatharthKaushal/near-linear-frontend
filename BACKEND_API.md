@@ -1917,25 +1917,35 @@ Two layers, deliberately distinct:
 
 ## 12. AI gateway (optional)
 
-The AI gateway (`services/ai-gateway`) is a separate service, not part of PMS. This section lists the
-only things it needs from PMS, so a backend can support it without any gateway-specific endpoint.
+The AI gateway is a separate process that ships in the backend repository (`near-linear-backend`,
+`services/ai-gateway/`). It is not part of the sync contract. This section lists the only things it
+needs from the PMS backend, and the one thing this frontend needs from it.
 
 ### 12.1 What the gateway reads from PMS
 
-It forwards the caller's own session (cookie and/or `Authorization`) to `GET {PMS_ORIGIN}/auth/me`
-and trusts the answer for 15 seconds, so a revoked session stops working there within that window.
-Fields used:
+It forwards the caller's session cookie (PMS reads the session from the cookie only) to
+`GET {PMS_ORIGIN}/auth/me` and trusts the answer for 15 seconds, so a revoked session stops working there
+within that window. Fields used from the `{ ok, data }` body:
 
 | Field | Use |
 |---|---|
 | `data.user.id`, `email`, `displayName` / `name` | Who the usage and audit rows belong to |
-| `data.user.role` | Admin if it is in the gateway's `ADMIN_ROLES` (default `admin`) |
-| `data.workspace.id`, `slug` | Must match `ALLOWED_WORKSPACES` (required when `PMS_ORIGIN` is set; `*` = any) |
-| `data.permissions[]` | Attributes `ai:admin`, `ai:use`, `ai:audit:read` |
+| `data.workspace.id`, `slug` | Must match the gateway's `ALLOWED_WORKSPACES` (required when `PMS_ORIGIN` is set; `*` = any) |
+| `data.workspacePermissions[]` | Attributes `ai:admin`, `ai:use`, `ai:audit:read`, **held workspace-wide**. Grants on one team or project (`permissions`, `projectPermissions`) are ignored. If the field is absent nobody is an admin. |
 | `data.membershipStatus` | Anything other than `active` is refused |
+| `data.user.role` | Display-only in PMS, so not used unless the gateway sets `ADMIN_ROLES` |
 
-No other PMS call is made. Team budgets use team assignments an admin maintains in the gateway; they are
-not read from PMS.
+The three attributes are in the backend's attribute catalogue (workspace scope); the admin role holds them,
+and other roles can be given them under Settings → Roles & permissions. Deploy the backend carrying them
+before the gateway, or no one is an admin until it is.
+
+`/auth/*` is rate limited per address (200 requests / 15 minutes). The gateway makes every lookup from one
+address, so it caches answers, shares simultaneous lookups, and reuses the last good answer for a few minutes
+if PMS answers 429 or 5xx. When it cannot confirm a session it answers `503 identity_unavailable`, never a
+401, so the screens say "try again" instead of "sign in".
+
+No other PMS call is made. Team budgets use team assignments an admin keeps in the gateway (people are picked
+from this app's members and teams; the team key is stored); they are not read from PMS.
 
 ### 12.2 Credentials
 
@@ -1944,11 +1954,12 @@ token-introspection endpoint. Provider credentials in the gateway are company AP
 
 ### 12.3 Frontend wiring
 
-`AI_GATEWAY_ORIGIN` adds a Next rewrite `/api/ai/:path*` to `{origin}/console/:path*`. The path sits
-under `/api/` so a signed-out call gets a 401 JSON body rather than the login redirect. Console writes
-are guarded by an `Origin` allow-list (`ALLOWED_ORIGINS`). Chat is `POST /console/chat` (Server-Sent
-Events); the response carries `Cache-Control: no-cache, no-transform` because Next's rewrite proxy
-otherwise gzips and buffers the stream.
+The app calls `/api/ai/*`. Either the reverse proxy routes `/api/ai/` to the gateway's `/console/`, or
+`AI_GATEWAY_ORIGIN` adds a Next rewrite `/api/ai/:path*` to `{origin}/console/:path*`. The path sits under
+`/api/` so a signed-out call gets a 401 JSON body rather than the login redirect. Console writes are guarded
+by an `Origin` allow-list (`ALLOWED_ORIGINS`). Chat is `POST /console/chat` (Server-Sent Events); the
+response carries `Cache-Control: no-cache, no-transform` because Next's rewrite proxy otherwise gzips and
+buffers the stream, and nginx needs buffering off for it (`X-Accel-Buffering: no` is also sent).
 
 ## Appendix A — file map
 

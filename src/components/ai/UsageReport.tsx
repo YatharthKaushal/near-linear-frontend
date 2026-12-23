@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { observer } from "mobx-react-lite";
 import { Select } from "@/components/ui/Select";
 import { compact, usd, when } from "@/lib/ai/gatewayApi";
 import type { AuditRow, GroupBy, UsageEventRow, UsageSummary } from "@/lib/ai/types";
+import { useDirectory } from "./directory";
 import { useGatewayQuery } from "./GatewayGate";
 import s from "./ai.module.css";
 
@@ -16,7 +18,8 @@ const GROUPS: Array<{ value: GroupBy; label: string }> = [
   { value: "day", label: "By day" },
 ];
 
-export function UsageReport() {
+function UsageReportInner() {
+  const dir = useDirectory();
   const [days, setDays] = useState("30");
   const [groupBy, setGroupBy] = useState<GroupBy>("user");
   const summary = useGatewayQuery<UsageSummary>(`/usage/summary?days=${days}&groupBy=${groupBy}`);
@@ -42,7 +45,7 @@ export function UsageReport() {
                 <thead><tr><th>{(GROUPS.find((g) => g.value === groupBy)?.label ?? "").replace("By ", "").replace(/^./, (c) => c.toUpperCase())}</th><th className={s.num}>Requests</th><th className={s.num}>Input</th><th className={s.num}>Output</th><th className={s.num}>Cached</th><th className={s.num}>Cost</th></tr></thead>
                 <tbody>{data.groups.map((g) => (
                   <tr key={g.key}>
-                    <td><strong>{g.key}</strong></td>
+                    <td><strong>{groupBy === "user" ? dir.personName(g.key) : groupBy === "team" ? dir.teamName(g.key) : g.key}</strong></td>
                     <td className={s.num} data-label="Requests">{g.requests.toLocaleString()}</td>
                     <td className={s.num} data-label="Input">{compact(g.input)}</td>
                     <td className={s.num} data-label="Output">{compact(g.output)}</td>
@@ -63,7 +66,7 @@ export function UsageReport() {
             <tbody>{events.data.map((e) => (
               <tr key={e.id}>
                 <td data-label="When">{when(e.ts)}</td>
-                <td data-label="Person"><small>{e.userId}</small></td>
+                <td data-label="Person">{dir.personName(e.userId)}</td>
                 <td data-label="Model">{e.model ?? "–"}<small>{e.alias ?? e.surface}</small></td>
                 <td data-label="Result"><span className={s.badge} data-tone={e.outcome === "ok" ? "good" : e.outcome === "client_aborted" ? "idle" : "bad"}>{e.outcome === "ok" ? "OK" : e.outcome.replace(/_/g, " ")}</span></td>
                 <td className={s.num} data-label="Tokens">{compact(e.input + e.output + e.cacheRead + e.cacheWrite)}</td>
@@ -77,6 +80,7 @@ export function UsageReport() {
     </div>
   );
 }
+export const UsageReport = observer(UsageReportInner);
 
 export function AuditLog() {
   const audit = useGatewayQuery<AuditRow[]>("/audit?limit=100");
