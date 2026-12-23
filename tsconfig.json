@@ -39,7 +39,6 @@
     ".next-http/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
-    "services"
+    "node_modules"
   ]
 }

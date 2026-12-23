@@ -19,8 +19,9 @@ import type { NextConfig } from "next";
 const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://localhost:4000";
 
 /**
- * Where this Next.js server reaches the AI gateway (services/ai-gateway), server-side only. When it
- * is unset the `/api/ai/*` rewrite is not registered at all, so a deployment that does not run the
+ * Where this Next.js server reaches the AI gateway (near-linear-backend: services/ai-gateway), server-side
+ * only. When it is unset the `/api/ai/*` rewrite is not registered at all (a reverse proxy in front of
+ * both apps can route `/api/ai/` to the gateway instead, as it does for the backend), so a deployment that does not run the
  * gateway is unaffected, and the AI settings pages say the gateway is not connected.
  * `/api/ai/*` (not `/ai/*`) is deliberate: src/proxy.ts skips `api`, so a signed-out call to the
  * gateway gets a 401 JSON answer instead of a redirect to the login page.

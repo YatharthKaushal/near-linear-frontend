@@ -1,15 +1,18 @@
 "use client";
 
+import { observer } from "mobx-react-lite";
 import { Button } from "@/components/ui/Button";
 import { Menu } from "@/components/ui/Menu";
 import { gatewayJson, when } from "@/lib/ai/gatewayApi";
 import type { KeyView, KillSwitch } from "@/lib/ai/types";
 import { showToast } from "@/lib/toast";
+import { useDirectory } from "./directory";
 import { describeError } from "./GatewayGate";
 import s from "./ai.module.css";
 
 /** Every personal gateway key in the workspace, with revoke and per-person suspend. */
-export function PeopleKeys({ keys, kill, reload }: { keys: KeyView[]; kill: KillSwitch; reload: () => Promise<void> }) {
+function PeopleKeysInner({ keys, kill, reload }: { keys: KeyView[]; kill: KillSwitch; reload: () => Promise<void> }) {
+  const dir = useDirectory();
   async function revoke(k: KeyView) {
     try {
       await gatewayJson("DELETE", `/keys/${k.id}`);
@@ -41,7 +44,7 @@ export function PeopleKeys({ keys, kill, reload }: { keys: KeyView[]; kill: Kill
               const suspended = kill.users.includes(k.userId);
               return (
                 <tr key={k.id}>
-                  <td><strong>{k.userEmail || k.userId}</strong><small>{k.userId}</small></td>
+                  <td><strong>{dir.personName(k.userId) !== k.userId ? dir.personName(k.userId) : k.userEmail || k.userId}</strong><small>{k.userEmail || k.userId}</small></td>
                   <td data-label="Key">{k.name}<small>{k.prefix}…{k.last4}</small></td>
                   <td data-label="Last used">{when(k.lastUsedAt)}</td>
                   <td data-label="Expires">{k.expiresAt ? when(k.expiresAt) : "Never"}</td>
@@ -61,3 +64,4 @@ export function PeopleKeys({ keys, kill, reload }: { keys: KeyView[]; kill: Kill
     </div>
   );
 }
+export const PeopleKeys = observer(PeopleKeysInner);

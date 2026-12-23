@@ -148,27 +148,28 @@ the live endpoint URLs, a copy-paste client config and the tool list.
 
 ## AI gateway (optional)
 
-`services/ai-gateway/` is a separate Node service that sits between the team's AI tools (Claude Code,
-Codex, Gemini CLI, the in-app agent) and the model providers. It holds the company's provider **API
-keys** in an encrypted vault, gives each person a personal `nhai_…` key to use instead, routes and
-fails over between keys and providers, enforces model rules, budgets and kill switches, meters spend,
-and can send all provider traffic through one fixed egress IP. It does **not** pool or proxy anyone's
-subscription login, session or OAuth token, and refuses to store one.
+The AI gateway lives in the **backend repository**, [`near-linear-backend`](https://github.com/YatharthKaushal/near-linear-backend),
+under `services/ai-gateway/`. It is a separate Node process that sits between the team's AI tools
+(Claude Code, Codex, Gemini CLI, the in-app agent) and the model providers. It holds the company's
+provider **API keys** in an encrypted vault, gives each person a personal `nhai_…` key to use instead,
+routes and fails over between keys and providers, enforces model rules, budgets and kill switches,
+meters spend, and can send all provider traffic from one fixed address. It does **not** pool or proxy
+anyone's subscription login, session or OAuth token, and refuses to store one.
 
-It is off until you point the app at it:
+This app only needs to reach it. Either route `/api/ai/` to the gateway in the reverse proxy (as `/auth`
+and `/api/sync` are routed to the backend), or set:
 
 ```bash
-AI_GATEWAY_ORIGIN=http://localhost:8787   # enables the /api/ai/* rewrite and the three screens
-NEXT_PUBLIC_AGENT_ADAPTER=gateway          # optional: run the in-app agent chat through the gateway (text-only)
+AI_GATEWAY_ORIGIN=https://ai.example.com   # adds a /api/ai/* rewrite to the gateway's /console/*
+NEXT_PUBLIC_AGENT_ADAPTER=gateway           # optional: run the in-app agent chat through the gateway (text-only)
 ```
 
-With `AI_GATEWAY_ORIGIN` set, Settings gains **AI & Agents** (admins: provider keys, routing, spend,
-people), **AI access** (your keys and client setup) and **AI usage**. Signed-in people are identified by
-the gateway forwarding their PMS session to `GET /auth/me`; admins are the PMS roles in `ADMIN_ROLES` or
-anyone holding the `ai:admin` attribute. Run, configure and operate it from
-**[services/ai-gateway/README.md](services/ai-gateway/README.md)**; the design is in
-[docs/ARCHITECTURE.md](services/ai-gateway/docs/ARCHITECTURE.md) and the ops steps (static IP, key
-rotation, kill switch) in [docs/RUNBOOK.md](services/ai-gateway/docs/RUNBOOK.md).
+With the gateway reachable, Settings gains **AI & Agents** (people with the `ai:admin` attribute: provider
+keys, routing, budgets, people), **AI access** (your keys and client setup) and **AI usage**. The gateway
+identifies people by forwarding their PMS session to the backend's `GET /auth/me`, and decides from the
+workspace-wide attributes `ai:admin`, `ai:use` and `ai:audit:read` (added to the backend's attribute
+catalogue; the admin role holds them). Setup, configuration and operations are in the gateway's README and
+`docs/RUNBOOK.md` in the backend repository.
 
 ## Scripts
 
@@ -190,7 +191,6 @@ npx tsc --noEmit   # typecheck
 | `src/lib/workspace` | Workspace creation, the local workspace registry, team helpers |
 | `src/app/api` | MCP server, chat webhook, and the dev-only sync mock |
 | `src/server` | Server-side store, MCP tools, webhook routing rules |
-| `services/ai-gateway` | Optional AI gateway: key vault, router, metering, budgets, egress (own `package.json`) |
 | `BACKEND_API.md` | Backend contract |
 | `PROGRESS.md` | Build log, decisions and known seams |
 | `docs/analysis` | Design-reference research notes |
