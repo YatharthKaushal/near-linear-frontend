@@ -1,6 +1,7 @@
 "use client";
 
 import { SettingsPageHeader, SettingsSection, SettingsSections } from "@/components/settings/SettingsPage";
+import { AutoRouting } from "./AutoRouting";
 import { GatewayGate, useGatewayQuery } from "./GatewayGate";
 import { Loaded } from "./Loaded";
 import { PeopleKeys } from "./PeopleKeys";
@@ -8,7 +9,7 @@ import { ProviderKeys } from "./ProviderKeys";
 import { Routing } from "./Routing";
 import { BudgetsEditor, PricesEditor, TeamsEditor } from "./Spend";
 import { StatusPanel } from "./StatusPanel";
-import type { Budget, CredentialView, GatewayStatus, KeyView, Policy, Prices } from "@/lib/ai/types";
+import type { AutoRoute, Budget, CredentialView, GatewayStatus, KeyView, Policy, Prices, RoutingGroup } from "@/lib/ai/types";
 
 export function AiAdmin() {
   return (
@@ -23,6 +24,8 @@ function Sections() {
   const status = useGatewayQuery<GatewayStatus>("/status");
   const credentials = useGatewayQuery<CredentialView[]>("/credentials");
   const policy = useGatewayQuery<Policy>("/policy");
+  const autoRoute = useGatewayQuery<AutoRoute>("/autoroute");
+  const routing = useGatewayQuery<RoutingGroup[]>("/usage/routing?days=30");
   const prices = useGatewayQuery<Prices>("/prices");
   const budgets = useGatewayQuery<Budget[]>("/budgets");
   const teams = useGatewayQuery<Record<string, string>>("/teams");
@@ -40,6 +43,9 @@ function Sections() {
       </SettingsSection>
       <SettingsSection id="routing" title="Models & routing">
         <Loaded q={policy}>{(data) => <Routing policy={data} reload={policy.reload} />}</Loaded>
+      </SettingsSection>
+      <SettingsSection id="autoroute" title="Automatic routing">
+        <Loaded q={autoRoute}>{(data) => <AutoRouting config={data} results={routing.data ?? []} reload={async () => { await Promise.all([autoRoute.reload(), routing.reload()]); }} />}</Loaded>
       </SettingsSection>
       <SettingsSection id="prices" title="Model prices">
         <Loaded q={prices}>{(data) => <PricesEditor prices={data} reload={refreshMoney} />}</Loaded>

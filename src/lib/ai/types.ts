@@ -64,6 +64,19 @@ export interface Policy {
   };
 }
 
+/** The prompt router's settings (services/ai-gateway/src/autoroute.ts). */
+export interface AutoRoute {
+  mode: "off" | "shadow" | "on";
+  everyone: boolean;
+  users: string[];
+  model: string;
+  reasoningEffort: "minimal" | "low" | "medium" | "high" | null;
+  classifier: { provider: "anthropic" | "openai"; model: string } | null;
+  fromModels: string[];
+  maxContextTokens: number;
+}
+export interface RoutingGroup { route: string; reason: string; requests: number; costUsd: number; altCostUsd: number; compared: number; comparedCostUsd: number }
+
 export interface Price { inputPerMTok: number; outputPerMTok: number; cacheReadPerMTok?: number; cacheWritePerMTok?: number }
 export type Prices = Record<string, Price>;
 
